@@ -1,0 +1,12 @@
+# Sua primeira inteligência artificial
+# Ela aprende com exemplos: tamanho da casa em metros -> preço
+
+tamanhos = [50, 80, 100, 120, 150]
+precos = [150000, 240000, 300000, 360000, 450000]
+
+ai Preco {
+    learn tamanhos precos
+}
+
+print "Uma casa de 200 metros custa:" round(Preco(200))
+print Preco

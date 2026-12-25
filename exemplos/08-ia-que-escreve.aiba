@@ -1,0 +1,12 @@
+# Uma IA pequena que aprende o seu jeito de escrever
+# Troque o texto pelo seu: quanto mais texto, melhor ela escreve
+texto = """
+O mar estava calmo naquela manhã. O pescador olhou para o mar e sorriu.
+O sol nasceu devagar atrás do morro. O pescador pegou o barco e remou.
+O barco seguiu devagar pelo mar calmo. O sol brilhou sobre o barco.
+A menina olhou para o barco e sorriu. A menina correu até o mar.
+"""
+
+for i in range 3 {
+    print i + 1, nlp_generate_text(texto, words=14)
+}

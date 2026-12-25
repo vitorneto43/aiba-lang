@@ -1,0 +1,19 @@
+# A opinião do cliente é boa ou ruim?
+opinioes = [
+    "Adorei, chegou rápido e é muito bonito!",
+    "Não gostei, veio quebrado e o atendimento foi péssimo.",
+    "Recebi na terça-feira."
+]
+
+for frase in opinioes {
+    r = nlp_sentiment frase
+    print r["sentimento"] "(" + str(r["nota"]) + ")" "->" frase
+}
+
+# Procura a resposta certa em uma lista de textos
+regras = [
+    "A entrega leva 5 dias úteis para todo o Brasil.",
+    "A troca pode ser feita em até 7 dias.",
+    "Aceitamos Pix, cartão e boleto."
+]
+print "Resposta:" ai_search("como faço uma troca?", regras)

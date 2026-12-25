@@ -1,0 +1,26 @@
+# Uma rede neural que aprende a separar flores pelo tamanho das pétalas
+import random
+random.seed 1
+
+medidas = []
+nomes = []
+for i in range 150 {
+    tipo = i % 3
+    comprimento = [1.5, 4.3, 5.6][tipo] + random.uniform(-0.6, 0.6)
+    largura = [0.3, 1.3, 2.0][tipo] + random.uniform(-0.3, 0.3)
+    medidas.append [comprimento, largura]
+    nomes.append ["margarida", "violeta", "lírio"][tipo]
+}
+
+ai Flor {
+    learn medidas nomes
+    layers 8 8       # duas camadas de neurônios
+    epochs 300       # quantas vezes ela estuda os exemplos
+    test 0.2         # guarda 20% para uma prova surpresa
+    show True        # mostra o treino
+}
+
+print Flor
+print "Flor de 1.4 por 0.2:" Flor(1.4, 0.2)
+print "Chances:" Flor.chances([5.0, 1.7])
+plot Flor.loss "O erro caindo durante o treino"

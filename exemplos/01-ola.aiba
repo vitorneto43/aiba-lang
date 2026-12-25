@@ -1,0 +1,7 @@
+# Meu primeiro programa em Aiba
+nome = input "Qual é o seu nome? "
+print f"Olá, {nome}! Bem-vindo à Aiba."
+
+for i in range 1 4 {
+    print "Contando:" i
+}

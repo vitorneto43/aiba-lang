@@ -1,0 +1,23 @@
+# A IA olha desenhos feitos de pontinhos e diz a forma
+# No computador, use image_read "foto.png" para ler imagens de verdade
+
+def desenho linhas {
+    pontos = []
+    for linha in linhas {
+        for c in linha { pontos.append(1 if c == "#" else 0) }
+    }
+    return pontos
+}
+
+cruz = desenho ["..#..", "..#..", "#####", "..#..", "..#.."]
+xis = desenho ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"]
+caixa = desenho ["#####", "#...#", "#...#", "#...#", "#####"]
+
+ai Forma {
+    learn [cruz, xis, caixa] ["cruz", "xis", "caixa"]
+    layers 10
+}
+
+torto = desenho ["..#..", "..#..", "####.", "..#..", "..##."]
+print "Acho que é:" Forma(torto)
+print Forma.chances torto

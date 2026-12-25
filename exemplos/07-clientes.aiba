@@ -1,0 +1,11 @@
+# A IA separa os clientes em grupos sozinha
+# cada cliente: idade, gasto por mês
+clientes = [[18, 50], [20, 60], [22, 40], [45, 500], [50, 620], [48, 550], [70, 90], [68, 120], [72, 80]]
+
+grupos = ai_group clientes 3
+
+for cliente, grupo in zip(clientes, grupos) {
+    print f"{cliente[0]} anos, R$ {cliente[1]} por mês -> grupo {grupo + 1}"
+}
+
+scatter([c[0] for c in clientes], [c[1] for c in clientes], "Idade e gasto")

@@ -1,0 +1,5 @@
+# Conversa com uma IA grande da internet (só na Aiba baixada no computador)
+# Antes, crie as variáveis de ambiente AIBA_AI_KEY e AIBA_AI_MODEL.
+# Quem cobra pelo uso é o serviço de IA que você escolher.
+resposta = ai_ask("Explique o que é uma IA em uma frase.", role="Responda como para uma criança.")
+print resposta

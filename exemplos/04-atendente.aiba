@@ -1,0 +1,37 @@
+# Um atendente que entende o que o cliente quer
+frases = [
+    "quanto custa", "qual o preço", "qual o valor", "tem desconto",
+    "onde fica a loja", "qual o endereço", "como chego aí", "fica em que rua",
+    "que horas abre", "que horas fecha", "abre no domingo", "qual o horário",
+    "oi", "olá", "bom dia", "boa tarde"
+]
+assuntos = [
+    "preco", "preco", "preco", "preco",
+    "lugar", "lugar", "lugar", "lugar",
+    "horario", "horario", "horario", "horario",
+    "oi", "oi", "oi", "oi"
+]
+
+ai Atendente {
+    learn frases assuntos
+}
+
+respostas = {
+    "preco": "Os preços começam em R$ 49,90.",
+    "lugar": "Estamos na Rua das Flores, 100.",
+    "horario": "Abrimos das 8h às 18h, de segunda a sábado.",
+    "oi": "Olá! Como posso ajudar?"
+}
+
+print "Digite sua pergunta, ou sair para terminar."
+while True {
+    pergunta = input "Você: "
+    if pergunta.lower() == "sair" { break }
+    chances = Atendente.chances pergunta
+    assunto = chances.keys()[0]
+    if chances[assunto] < 0.5 {
+        print "Atendente: Não entendi. Pode explicar de outro jeito?"
+    } else {
+        print "Atendente:" respostas[assunto]
+    }
+}

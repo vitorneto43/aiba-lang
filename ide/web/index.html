@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Aiba IDE</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#0e1b17">
+<meta name="description" content="Escreva e rode programas e inteligências artificiais em Aiba, direto no navegador.">
+<link rel="icon" href="marca.svg" type="image/svg+xml"><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icone.png"><link rel="stylesheet" href="ide.css?v=1"></head>
+<body data-aba="codigo">
+<header>
+ <img src="marca.svg" alt="Aiba" width="34" height="34"><button id="nome" title="Mudar o nome do arquivo"></button><span id="salvo" role="status"></span>
+ <div class="acoes"><button id="bIA" class="ia">Criar uma IA</button><button id="bDep" title="Rodar uma linha de cada vez (F6)">Passo a passo</button><button id="bRodar" class="go" title="F5 ou Ctrl+Enter">Executar</button></div>
+</header>
+<main>
+ <aside id="pArquivos"><div class="cab"><h2>Arquivos</h2></div><div class="linha"><button id="bNovo">Novo</button><label class="bt">Trazer<input type="file" id="fTrazer" multiple></label><button id="bBaixar">Baixar</button></div><p id="pasta" class="mut"></p><ul id="lArq"></ul><h2>Exemplos</h2><ul id="lEx"></ul></aside>
+ <section id="pCodigo"><div id="ed"><div id="num" aria-hidden="true"></div><div id="cx"><pre id="cor" aria-hidden="true"></pre><textarea id="cod" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Código"></textarea><ul id="sug" hidden></ul></div></div><div id="aviso" role="status" hidden></div><div id="teclas"></div></section>
+ <section id="pSaida"><div class="cab"><h2 id="tSaida">Resultado</h2><button id="bLimpa">Limpar</button></div>
+  <div id="dep" hidden><div class="linha"><button id="bProx" class="go">Próxima linha</button><button id="bCont">Continuar</button></div><table id="vars"></table></div>
+  <div id="out" tabindex="0" role="log"><p class="mut">Toque em <b>Executar</b> para rodar o programa. O resultado aparece aqui.</p></div>
+  <form id="fIn" hidden><input id="iIn" autocomplete="off" autocapitalize="off" aria-label="Digite a resposta"><button class="go">Enviar</button></form></section>
+ <aside id="pGuia"><div class="cab"><h2>Guia da Aiba</h2></div><div id="guia"></div></aside>
+</main>
+<nav><button data-ir="codigo">Código</button><button data-ir="saida">Resultado</button><button data-ir="arquivos">Arquivos</button><button data-ir="guia">Guia</button></nav>
+<dialog id="dIA"><form method="dialog" id="fIA"><h2>Criar uma IA</h2><p class="mut">Você dá os exemplos, e a Aiba escreve o programa.</p>
+ <div class="linha tipos"><label><input type="radio" name="tp" value="texto" checked><span>Entende textos</span></label><label><input type="radio" name="tp" value="numero"><span>Prevê números</span></label><label><input type="radio" name="tp" value="imagem"><span>Olha imagens</span></label></div>
+ <label>Nome da IA<input id="iaNome" value="MinhaIA" maxlength="30"></label>
+ <div id="iaTab"><label><span id="iaDica"></span><textarea id="iaEx" rows="8" spellcheck="false"></textarea></label></div>
+ <div id="iaImg" hidden><p>Dê um nome para cada grupo e escolha as imagens dele.</p><div id="iaGr"></div></div>
+ <p id="iaErro" class="erro" role="alert" hidden></p><div class="linha fim"><button value="x" formnovalidate>Cancelar</button><button id="iaOk" class="go" type="button">Escrever o programa</button></div></form></dialog>
+<dialog id="dNome"><form method="dialog" id="fNome"><h2 id="nTit"></h2><label id="nLab">Nome do arquivo<input id="nIn" maxlength="60" autocomplete="off" autocapitalize="off"></label><p id="nTxt" hidden></p><p id="nErro" class="erro" role="alert" hidden></p><div class="linha fim"><button value="x" formnovalidate>Cancelar</button><button id="nOk" class="go" type="button">Salvar</button></div></form></dialog>
+<script src="exemplos.js?v=1"></script><script src="guia.js?v=1"></script><script src="ide.js?v=1"></script>
+</body></html>

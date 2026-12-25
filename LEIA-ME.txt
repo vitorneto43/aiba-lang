@@ -1,0 +1,19 @@
+AIBA 2 - a linguagem de programação para criar inteligência artificial
+Veiga Softwares - www.veigasoftwares.com.br/aiba/
+
+COMO ABRIR
+  Windows: extraia a pasta e abra o arquivo aiba-ide.exe
+  Mac:     extraia e abra o aplicativo Aiba
+  Linux:   extraia e abra o arquivo aiba-ide
+
+O sistema pode avisar que não conhece o programa, porque ele ainda não tem
+assinatura digital paga. Baixe sempre pelo site da Veiga Softwares.
+  Windows: clique em "Mais informações" e depois em "Executar assim mesmo".
+  Mac:     abra Ajustes do Sistema, Privacidade e Segurança, e toque em
+           "Abrir Mesmo Assim".
+
+A IDE abre em uma janela do Edge ou do Chrome, mas funciona sem internet.
+Seus programas ficam na pasta Documentos/Aiba.
+
+PELO TERMINAL
+  aiba programa.aiba
