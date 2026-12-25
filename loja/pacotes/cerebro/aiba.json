@@ -1,0 +1,15 @@
+{
+  "nome": "cerebro",
+  "versao": "1.0.0",
+  "descricao": "Redes neurais grandes com PyTorch. Usa a placa de vídeo quando o computador tem",
+  "autor": "Veiga Softwares",
+  "aiba": "2.1.0",
+  "arquivos": [
+    "cerebro.aiba"
+  ],
+  "usa": [],
+  "python": [
+    "torch",
+    "numpy"
+  ]
+}

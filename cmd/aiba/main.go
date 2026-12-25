@@ -34,6 +34,7 @@ func main() {
 	m := motor.Novo(ambiente(out))
 	para(m)
 	err = m.Rodar(string(b), arq)
+	m.Fechar()
 	out.Flush()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -59,8 +60,20 @@ func ambiente(out *bufio.Writer) motor.Ambiente {
 		Abre:   os.ReadFile,
 		Grava:  func(n string, b []byte) error { return os.WriteFile(n, b, 0o644) },
 		Pacote: pacote.Achar,
-		Pede:   local.Pede,
-		Var:    os.Getenv,
+		Python: local.AbrirPython(func() string { return "" }),
+		Imagem: func(b []byte) {
+			for i := 1; ; i++ {
+				n := fmt.Sprintf("grafico-%d.png", i)
+				if _, err := os.Stat(n); err != nil {
+					if os.WriteFile(n, b, 0o644) == nil {
+						fmt.Fprintf(out, "Gráfico guardado em %s\n", n)
+					}
+					return
+				}
+			}
+		},
+		Pede: local.Pede,
+		Var:  os.Getenv,
 	}
 }
 func para(m *motor.Motor) {
@@ -85,6 +98,7 @@ func conversa() {
 		return strings.TrimRight(s, "\r\n"), err == nil
 	}
 	m := motor.Novo(amb)
+	defer m.Fechar()
 	cod := ""
 	for {
 		if cod == "" {

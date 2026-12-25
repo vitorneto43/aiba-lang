@@ -17,12 +17,69 @@
    "origem": "vitorneto43/aiba-lang/loja/pacotes/avaliar"
   },
   {
+   "nome": "cerebro",
+   "versao": "1.0.0",
+   "descricao": "Redes neurais grandes com PyTorch. Usa a placa de vídeo quando o computador tem",
+   "autor": "Veiga Softwares",
+   "usa": [],
+   "python": [
+    "torch",
+    "numpy"
+   ],
+   "origem": "vitorneto43/aiba-lang/loja/pacotes/cerebro"
+  },
+  {
    "nome": "dados",
    "versao": "1.0.0",
    "descricao": "Contas com listas: mediana, desvio, moda, normalizar e limpar tabelas",
    "autor": "Veiga Softwares",
    "usa": [],
    "origem": "vitorneto43/aiba-lang/loja/pacotes/dados"
+  },
+  {
+   "nome": "dinheiro",
+   "versao": "1.0.0",
+   "descricao": "Reais no formato certo, juros, parcelas e desconto",
+   "autor": "Veiga Softwares",
+   "usa": [],
+   "origem": "vitorneto43/aiba-lang/loja/pacotes/dinheiro"
+  },
+  {
+   "nome": "quiz",
+   "versao": "1.0.0",
+   "descricao": "Monta um jogo de perguntas e respostas",
+   "autor": "Veiga Softwares",
+   "usa": [],
+   "origem": "vitorneto43/aiba-lang/loja/pacotes/quiz"
+  },
+  {
+   "nome": "qwen",
+   "versao": "1.0.0",
+   "descricao": "Uma IA de conversa, o Qwen, rodando no seu computador, sem pagar por mensagem",
+   "autor": "Veiga Softwares",
+   "usa": [],
+   "python": [
+    "torch",
+    "transformers",
+    "numpy"
+   ],
+   "origem": "vitorneto43/aiba-lang/loja/pacotes/qwen"
+  },
+  {
+   "nome": "tabelas",
+   "versao": "1.0.0",
+   "descricao": "Filtra, ordena, junta e soma tabelas, como em uma planilha",
+   "autor": "Veiga Softwares",
+   "usa": [],
+   "origem": "vitorneto43/aiba-lang/loja/pacotes/tabelas"
+  },
+  {
+   "nome": "textos",
+   "versao": "1.0.0",
+   "descricao": "Conta palavras, acha as mais usadas, tira acentos e resume um texto",
+   "autor": "Veiga Softwares",
+   "usa": [],
+   "origem": "vitorneto43/aiba-lang/loja/pacotes/textos"
   }
  ],
  "plugins": [

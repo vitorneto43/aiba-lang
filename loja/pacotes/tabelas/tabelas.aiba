@@ -1,0 +1,37 @@
+# Uma tabela é uma lista de dicionários, como a que o read_csv devolve
+def filtrar tabela teste { return [l for l in tabela if teste(l)] }
+
+def ordenar tabela coluna maior_primeiro=False { return sorted(tabela, key=lambda l: l[coluna], reverse=maior_primeiro) }
+
+def agrupar tabela coluna {
+    g = {}
+    for l in tabela {
+        if l[coluna] not in g { g[l[coluna]] = [] }
+        g[l[coluna]].append(l)
+    }
+    return g
+}
+
+def somar_por tabela grupo valor { return {k: sum(column(ls, valor)) for k, ls in agrupar(tabela, grupo).items()} }
+
+def media_por tabela grupo valor { return {k: mean(column(ls, valor)) for k, ls in agrupar(tabela, grupo).items()} }
+
+# junta duas tabelas pela coluna que existe nas duas
+def juntar a b coluna {
+    pela = {l[coluna]: l for l in b}
+    r = []
+    for l in a {
+        n = dict(l)
+        if l[coluna] in pela { n.update(pela[l[coluna]]) }
+        r.append(n)
+    }
+    return r
+}
+
+def salvar tabela arquivo {
+    if not tabela { raise "a tabela está vazia" }
+    aspas = lambda v: "\"" + str(v).replace("\"", "\"\"") + "\""
+    linhas = [",".join([aspas(c) for c in tabela[0].keys()])]
+    for l in tabela { linhas.append(",".join([aspas(v) for v in l.values()])) }
+    write_file(arquivo, "\n".join(linhas) + "\n")
+}

@@ -1,0 +1,11 @@
+{
+  "nome": "dinheiro",
+  "versao": "1.0.0",
+  "descricao": "Reais no formato certo, juros, parcelas e desconto",
+  "autor": "Veiga Softwares",
+  "aiba": "2.1.0",
+  "arquivos": [
+    "dinheiro.aiba"
+  ],
+  "usa": []
+}

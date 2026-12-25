@@ -1,0 +1,45 @@
+# Prova das bibliotecas que usam PyTorch e o Qwen. Roda quando elas mudam.
+name: Bibliotecas grandes
+on:
+  push:
+    paths: ['loja/pacotes/cerebro/**', 'loja/pacotes/qwen/**', '.github/workflows/bibliotecas.yml', 'motor/python.go']
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version: '1.26', cache: false}
+      - run: |
+          go build -o /tmp/aiba ./cmd/aiba
+          export AIBA_CASA=/tmp/casa; mkdir -p /tmp/p/pacotes; cp -r loja/pacotes/* /tmp/p/pacotes/; cd /tmp/p
+          /tmp/aiba python instalar numpy > /dev/null
+          /tmp/casa/ambientes/base/python/bin/python -m pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          /tmp/aiba python instalar transformers | tail -1
+          cat > c.aiba <<'X'
+          from cerebro import Cerebro
+          import random
+          import math
+          random.seed 1
+          x = [[random.uniform(-2, 2), random.uniform(-2, 2)] for i in range(2000)]
+          y = ["dentro" if p[0] ** 2 + p[1] ** 2 < 2 else "fora" for p in x]
+          c = Cerebro([64, 64])
+          c.treinar(x[:1600], y[:1600], voltas=60, mostra=True)
+          n = c.nota(x[1600:], y[1600:])
+          print "nota" n
+          assert n > 0.95
+          s = Cerebro([64])
+          s.treinar([p[0] for p in x], [math.sin(p[0]) for p in x], voltas=80)
+          print s.prever([1.57, 0])
+          assert abs(s.prever([1.57])[0] - 1) < 0.1
+          X
+          /tmp/aiba c.aiba
+          cat > q.aiba <<'X'
+          from qwen import Qwen
+          q = Qwen()
+          r = q.responder "Qual é a capital de Pernambuco? Responda só o nome."
+          print "Qwen disse:" r
+          assert len(r) > 2
+          print q.responder "Escreva uma frase curta sobre o mar."
+          X
+          /tmp/aiba q.aiba

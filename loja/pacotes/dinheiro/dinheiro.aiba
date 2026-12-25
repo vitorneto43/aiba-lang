@@ -1,0 +1,26 @@
+# Contas de dinheiro em reais
+def reais valor {
+    s = f"{abs(valor):,.2f}".replace(",", "#").replace(".", ",").replace("#", ".")
+    return ("-" if valor < 0 else "") + "R$ " + s
+}
+
+# quanto vira um valor guardado, com a taxa em % por mês
+def render valor taxa meses por_mes=0 {
+    for i in range(meses) { valor = valor * (1 + taxa / 100) + por_mes }
+    return round(valor, 2)
+}
+
+# parcela fixa de um empréstimo (tabela Price), com a taxa em % por mês
+def parcela valor taxa meses {
+    if taxa == 0 { return round(valor / meses, 2) }
+    i = taxa / 100
+    return round(valor * i / (1 - (1 + i) ** -meses), 2)
+}
+
+def desconto valor porcento { return round(valor * (1 - porcento / 100), 2) }
+
+# preço de venda para ganhar a margem pedida, em % do preço final
+def preco_de_venda custo margem {
+    if margem >= 100 { raise "a margem precisa ser menor que 100%" }
+    return round(custo / (1 - margem / 100), 2)
+}

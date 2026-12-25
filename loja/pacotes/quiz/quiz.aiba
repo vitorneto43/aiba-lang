@@ -1,0 +1,34 @@
+# Um jogo de perguntas, bom para a sala de aula
+import random
+
+class Quiz {
+    def __init__ nome="Quiz" {
+        self.nome = nome
+        self.perguntas = []
+    }
+
+    # pergunta("Capital do Ceará?", "Fortaleza", ["Recife", "Natal"])
+    def pergunta texto certa erradas { self.perguntas.append((texto, certa, erradas)) }
+
+    def jogar {
+        print self.nome
+        pontos = 0
+        ordem = list(self.perguntas)
+        random.shuffle(ordem)
+        for texto, certa, erradas in ordem {
+            opcoes = [certa] + erradas
+            random.shuffle(opcoes)
+            print "\n" + texto
+            for i, o in enumerate(opcoes) { print f"  {i + 1}. {o}" }
+            r = input("Número da resposta: ").strip()
+            if r.isdigit() and 0 < int(r) <= len(opcoes) and opcoes[int(r) - 1] == certa {
+                print "Certa!"
+                pontos += 1
+            } else {
+                print "Era: " + certa
+            }
+        }
+        print f"\nVocê fez {pontos} de {len(ordem)}."
+        return pontos
+    }
+}

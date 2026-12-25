@@ -83,6 +83,7 @@ func NovoServidor(pasta string) (*Servidor, error) {
 		},
 		Grava:  func(n string, b []byte) error { return v.grava(filepath.Clean(n), b) },
 		Pacote: pacote.Achar,
+		Python: AbrirPython(func() string { v.pm.RLock(); defer v.pm.RUnlock(); return v.Pasta }),
 		Pede:   Pede,
 		Var:    os.Getenv,
 	}}

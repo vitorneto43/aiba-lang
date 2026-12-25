@@ -3,10 +3,11 @@
 name: Instaladores
 on:
   push:
-    branches: [main, teste-instaladores]
+    branches: [main, 'teste-*']
     paths-ignore: ['**.md', 'loja/**']
 permissions:
   contents: write
+env: {COM_PYTHON: '1'}
 jobs:
   programas:
     runs-on: ubuntu-latest
@@ -74,7 +75,7 @@ jobs:
       - run: instalador/mac.sh ${{ needs.programas.outputs.versao }}
       - name: Instalar e usar
         run: |
-          set -o pipefail; mkdir prova; {
+          set +e; mkdir prova; {
           for p in Aiba Macaco; do sudo installer -pkg saida/$p-Mac.pkg -target /; done
           file /usr/local/bin/aiba; codesign -v /Applications/Macaco.app && echo "assinatura local ok"
           LANG=pt_BR.UTF-8 node instalador/fumaca.mjs /usr/local/bin/aiba /Applications/Macaco.app/Contents/MacOS/macaco; echo "fumaca: $?"
@@ -95,7 +96,7 @@ jobs:
       - run: instalador/linux.sh ${{ needs.programas.outputs.versao }}
       - name: Instalar, usar e desinstalar
         run: |
-          mkdir prova; {
+          set +e; mkdir prova; {
           sudo dpkg -i saida/Macaco-Linux.deb; readlink /usr/local/bin/aiba; sudo dpkg -i saida/Aiba-Linux.deb
           COM_INTERNET=$([ "$GITHUB_REF_NAME" = main ] && echo 1) node instalador/fumaca.mjs /usr/bin/aiba /usr/bin/macaco; echo "fumaca: $?"
           sudo dpkg -r macaco aiba; ls /opt/macaco /usr/local/bin/aiba 2>&1

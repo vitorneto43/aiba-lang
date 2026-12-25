@@ -32,6 +32,7 @@ type Ficha struct {
 	Aiba      string   `json:"aiba,omitempty"` // versão mínima da linguagem
 	Arquivos  []string `json:"arquivos,omitempty"`
 	Usa       []string `json:"usa"`
+	Python    []string `json:"python,omitempty"` // bibliotecas do Python que ele usa
 	Origem    string   `json:"origem,omitempty"`
 }
 
@@ -297,6 +298,7 @@ type Ambiente struct {
 	Aiba string `json:"aiba,omitempty"` // versão fixa da linguagem
 	// usado ao exportar
 	Pacotes []string `json:"pacotes,omitempty"`
+	Python  []string `json:"python,omitempty"`
 }
 
 func Ativo() string {
@@ -348,7 +350,7 @@ func CriarAmbiente(a Ambiente, diz func(string)) error {
 		}
 	}
 	ps := a.Pacotes
-	a.Pacotes = nil
+	a.Pacotes, a.Python = nil, nil
 	if err := os.MkdirAll(filepath.Join(d, "pacotes"), 0o755); err != nil {
 		return err
 	}
@@ -382,8 +384,9 @@ func ApagarAmbiente(n string) error {
 	}
 	return os.RemoveAll(pastaAmb(n))
 }
-func Exportar() ([]byte, error) {
+func Exportar(python []string) ([]byte, error) {
 	a := LerAmbiente(Ativo())
+	a.Python = python
 	if a.Aiba == "" {
 		a.Aiba = motor.Versao
 	}

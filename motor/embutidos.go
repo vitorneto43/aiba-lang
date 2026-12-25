@@ -422,6 +422,8 @@ func init() {
 			return int64(len(v.ch))
 		case faixa:
 			return v.n()
+		case *PyObj:
+			return x.pedePy("len", v)
 		case *Objeto:
 			if f, c := v.C.busca("__len__"); f != nil {
 				return x.chamar(&Metodo{v, f, c}, nil, nil, 0)
@@ -442,8 +444,18 @@ func init() {
 		}
 		return r
 	})
-	add("int", 1, 1, func(x *Motor, a []any, _ map[string]any) any { return paraInt(a[0]) })
-	add("float", 1, 1, func(x *Motor, a []any, _ map[string]any) any { return paraFloat(a[0]) })
+	add("int", 1, 1, func(x *Motor, a []any, _ map[string]any) any {
+		if o, ok := a[0].(*PyObj); ok {
+			return x.pedePy("int", o)
+		}
+		return paraInt(a[0])
+	})
+	add("float", 1, 1, func(x *Motor, a []any, _ map[string]any) any {
+		if o, ok := a[0].(*PyObj); ok {
+			return x.pedePy("float", o)
+		}
+		return paraFloat(a[0])
+	})
 	add("str", 1, 1, func(x *Motor, a []any, _ map[string]any) any { return x.texto(a[0], 0) })
 	add("bool", 1, 1, func(x *Motor, a []any, _ map[string]any) any { return x.verd(a[0], 0) })
 	add("list", 0, 1, func(x *Motor, a []any, _ map[string]any) any {

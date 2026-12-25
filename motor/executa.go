@@ -7,6 +7,7 @@ import (
 	"os"
 	"path"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"unicode/utf8"
 )
@@ -31,6 +32,8 @@ type Ambiente struct {
 	Passo   func(p Passo)                                                         // modo depurar: chamado antes de cada linha
 	Pede    func(url, chave string, corpo []byte) (status int, r []byte, e error) // para ai_ask
 	Pacote  func(nome string) (arquivo string, b []byte, e error)                 // pacotes instalados no ambiente
+	Python  func() (Ponte, error)                                                 // abre um Python ao lado
+	Imagem  func(png []byte)                                                      // figura feita no Python
 	Var     func(nome string) string                                              // variáveis do sistema
 }
 type Graf struct {
@@ -63,6 +66,8 @@ type Motor struct {
 	raiz   string // pasta do programa principal
 	g      *escopo
 	sorte  *sorteio
+	py     *python
+	muPy   sync.Mutex
 	passos int
 }
 
@@ -74,7 +79,14 @@ func Novo(a Ambiente) *Motor {
 	}
 	return &Motor{Amb: a, mods: map[string]*Modulo{}, sorte: novoSorteio()}
 }
-func (x *Motor) Parar() { x.parar.Store(true) }
+func (x *Motor) Parar() {
+	x.parar.Store(true)
+	x.muPy.Lock()
+	defer x.muPy.Unlock()
+	if x.py != nil {
+		x.py.p.Mata()
+	}
+}
 
 // Conferir só lê o código, sem executar. Devolve nil se estiver tudo certo.
 func Conferir(codigo string) error { _, e := analisar(codigo); return e }
@@ -168,13 +180,13 @@ func (x *Motor) cmd(c *cmd, e *escopo) ctl {
 			}
 			v := x.val(k.es[i], e, c.l)
 			// print bot.responder "oi": o método veio de outro arquivo, então só dá para saber agora
-			if m, ok := v.(*Metodo); ok && k.solto[i] && i+1 < len(k.es) {
+			if m := deFora(v); m && k.solto[i] && i+1 < len(k.es) {
 				var as []any
 				for k.solto[i] && i+1 < len(k.es) {
 					i++
 					as = append(as, x.val(k.es[i], e, c.l))
 				}
-				v = x.chamar(m, as, nil, c.l)
+				v = x.chamar(v, as, nil, c.l)
 			}
 			if f, ok := v.(*Funcao); ok && len(f.def.ps) == 0 {
 				v = x.chamar(f, nil, nil, c.l)
@@ -275,6 +287,9 @@ func (x *Motor) cmd(c *cmd, e *escopo) ctl {
 		case eIndice:
 			o, i := x.val(a.o, e, c.l), x.val(a.i, e, c.l)
 			switch q := o.(type) {
+			case *PyObj:
+				defer na(c.l)
+				x.pedePy("tiraitem", q, i)
 			case *Dict:
 				if _, ok := q.Tira(i); !ok {
 					falha(c.l, "", "a chave %s não existe", repr(i))
@@ -357,7 +372,22 @@ func (x *Motor) vars(e *escopo) [][2]string {
 	return r
 }
 
+// deFora diz se o valor veio de outro arquivo ou do Python e pode ser chamado.
+func deFora(v any) bool {
+	switch q := v.(type) {
+	case *Metodo:
+		return true
+	case *PyObj:
+		return q.chamar
+	}
+	return false
+}
+
 func (x *Motor) verd(v any, l int) bool {
+	if o, ok := v.(*PyObj); ok {
+		defer na(l)
+		return x.pedePy("bool", o) == true
+	}
 	if o, ok := v.(*Objeto); ok {
 		if f, c := o.C.busca("__len__"); f != nil {
 			return verdade(x.chamar(&Metodo{o, f, c}, nil, nil, l))
@@ -373,6 +403,9 @@ func (x *Motor) texto(v any, l int) string {
 		}
 	case *Erro:
 		return o.Msg
+	case *PyObj:
+		defer na(l)
+		return Texto(x.pedePy("texto", o))
 	}
 	return Texto(v)
 }
@@ -397,6 +430,9 @@ func (x *Motor) guardar(a expr, v any, e *escopo, l int) {
 			q.A[k.n] = v
 		case *Classe:
 			q.Attrs[k.n] = v
+		case *PyObj:
+			defer na(l)
+			x.pedePy("poeattr", q, k.n, v)
 		case *Modulo:
 			q.A[k.n] = v
 		default:
@@ -410,6 +446,9 @@ func (x *Motor) guardar(a expr, v any, e *escopo, l int) {
 		case *Dict:
 			defer na(l)
 			q.Põe(i, v)
+		case *PyObj:
+			defer na(l)
+			x.pedePy("poeitem", q, i, v)
 		case string, *Tupla:
 			falha(l, "Crie um novo valor no lugar.", "%s não pode ser mudado por partes", tipoDe(o))
 		default:
@@ -508,6 +547,20 @@ func (x *Motor) percorrer(v any, l int, f func(any) bool) {
 	case string:
 		for _, c := range q {
 			if !f(string(c)) {
+				return
+			}
+		}
+	case *PyObj:
+		defer na(l)
+		it := x.pedePy("iter", q)
+		for {
+			is := x.pedePy("prox", it).(*Lista).I
+			for _, i := range is {
+				if !f(i) {
+					return
+				}
+			}
+			if len(is) < 500 {
 				return
 			}
 		}
@@ -625,6 +678,11 @@ func (x *Motor) val(ex expr, e *escopo, l int) any {
 		a := x.val(k.es[0], e, k.l)
 		for i, op := range k.ops {
 			b := x.val(k.es[i+1], e, k.l)
+			if len(k.ops) == 1 {
+				if v, ok := x.comparaPy(op, a, b, k.l); ok {
+					return v
+				}
+			}
 			if !x.compara(op, a, b, k.l) {
 				return false
 			}
@@ -645,6 +703,10 @@ func (x *Motor) val(ex expr, e *escopo, l int) any {
 		a := x.val(k.a, e, k.l)
 		if k.op == "not" {
 			return !x.verd(a, k.l)
+		}
+		if o, ok := a.(*PyObj); ok && k.op == "-" {
+			defer na(k.l)
+			return x.pedePy("neg", o)
 		}
 		if _, ok := numero(a); !ok {
 			falha(k.l, "", "o sinal %s precisa de um número, não de %s", k.op, tipoDe(a))
@@ -750,6 +812,9 @@ func (x *Motor) item(o, i any, l int) any {
 	case faixa:
 		p := x.posicao(i, int(q.n()), l)
 		return q.a + int64(p)*q.p
+	case *PyObj:
+		defer na(l)
+		return x.pedePy("item", q, i)
 	case *Objeto:
 		if f, c := q.C.busca("__getitem__"); f != nil {
 			return x.chamar(&Metodo{q, f, c}, []any{i}, nil, l)
@@ -764,6 +829,15 @@ func (x *Motor) fatia(k eFatia, e *escopo) any {
 	var rs []rune
 	n := 0
 	switch q := o.(type) {
+	case *PyObj:
+		defer na(k.l)
+		v := func(a expr) any {
+			if a == nil {
+				return nil
+			}
+			return x.val(a, e, k.l)
+		}
+		return x.pedePy("fatia", q, v(k.a), v(k.b), v(k.p))
 	case string:
 		rs = []rune(q)
 		n = len(rs)
@@ -827,6 +901,9 @@ func (x *Motor) fatia(k eFatia, e *escopo) any {
 }
 
 func (x *Motor) compara(op string, a, b any, l int) bool {
+	if v, ok := x.comparaPy(op, a, b, l); ok {
+		return x.verd(v, l)
+	}
 	switch op {
 	case "==", "!=":
 		r := false
@@ -855,6 +932,38 @@ func (x *Motor) compara(op string, a, b any, l int) bool {
 	}
 	return comparar(a, b, l) >= 0
 }
+
+// comparaPy deixa o Python comparar o que é dele. Uma tabela comparada devolve outra tabela.
+func (x *Motor) comparaPy(op string, a, b any, l int) (any, bool) {
+	_, p := a.(*PyObj)
+	_, q := b.(*PyObj)
+	if !p && !q {
+		return nil, false
+	}
+	defer na(l)
+	switch op {
+	case "in":
+		if !q {
+			return nil, false
+		}
+		return x.pedePy("contem", b, a), true
+	case "not in":
+		if !q {
+			return nil, false
+		}
+		return x.pedePy("contem", b, a) != true, true
+	case "is", "is not":
+		if a == nil || b == nil {
+			return (a == b) == (op == "is"), true
+		}
+		op = map[string]string{"is": "==", "is not": "!="}[op]
+	}
+	if (op == "==" || op == "!=") && (a == nil || b == nil) {
+		return op == "!=", true
+	}
+	return x.pedePy(op, a, b), true
+}
+
 func (x *Motor) contem(o, v any, l int) bool {
 	switch q := o.(type) {
 	case string:
@@ -935,6 +1044,13 @@ func (x *Motor) chamar(f any, a []any, kw map[string]any, l int) any {
 		return q
 	case *Modelo:
 		return x.prever(q, a, l)
+	case *PyObj:
+		defer na(l)
+		var k any
+		if len(kw) > 0 {
+			k = kw
+		}
+		return x.pedePy("chama", q, &Lista{a}, k)
 	case *Objeto:
 		if i, c := q.C.busca("__call__"); i != nil {
 			return x.chamar(&Metodo{q, i, c}, a, kw, l)
@@ -1085,6 +1201,9 @@ func (x *Motor) attr(o any, n string, l int) any {
 			return v
 		}
 		falha(l, "", "o módulo %s não tem %q", q.Nome, n)
+	case *PyObj:
+		defer na(l)
+		return x.pedePy("attr", q, n)
 	case *Modelo:
 		if v, ok := q.attr(n); ok {
 			return v
@@ -1139,6 +1258,31 @@ func (x *Motor) criarIA(k cIA, e *escopo, l int) (m *Modelo) {
 /* ---------- importar ---------- */
 
 func (x *Motor) importar(k cImporta, e *escopo, l int) {
+	if k.mod == "python" { // from python import numpy
+		if k.nomes == nil {
+			falha(l, "Escreva, por exemplo: import python.numpy as np", "diga qual biblioteca do Python você quer")
+		}
+		defer na(l)
+		for i, q := range k.nomes {
+			e.v[k.cs[i]] = x.pedePy("importa", q)
+		}
+		return
+	}
+	if n, ok := strings.CutPrefix(k.mod, "python/"); ok {
+		defer na(l)
+		n = strings.ReplaceAll(n, "/", ".")
+		if k.nomes == nil {
+			e.v[k.como] = x.pedePy("importa", n)
+			return
+		}
+		for i, q := range k.nomes {
+			if q == "*" {
+				falha(l, "Diga os nomes, ou use: import python."+n, "com o Python não dá para importar tudo com *")
+			}
+			e.v[k.cs[i]] = x.pedePy("de", n, q)
+		}
+		return
+	}
 	m, ok := x.mods[k.mod]
 	if !ok {
 		if f, ok := modulos[k.mod]; ok {

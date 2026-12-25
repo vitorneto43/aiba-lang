@@ -1,0 +1,16 @@
+{
+  "nome": "qwen",
+  "versao": "1.0.0",
+  "descricao": "Uma IA de conversa, o Qwen, rodando no seu computador, sem pagar por mensagem",
+  "autor": "Veiga Softwares",
+  "aiba": "2.1.0",
+  "arquivos": [
+    "qwen.aiba"
+  ],
+  "usa": [],
+  "python": [
+    "torch",
+    "transformers",
+    "numpy"
+  ]
+}

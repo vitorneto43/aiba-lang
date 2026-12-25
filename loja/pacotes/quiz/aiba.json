@@ -1,0 +1,11 @@
+{
+  "nome": "quiz",
+  "versao": "1.0.0",
+  "descricao": "Monta um jogo de perguntas e respostas",
+  "autor": "Veiga Softwares",
+  "aiba": "2.1.0",
+  "arquivos": [
+    "quiz.aiba"
+  ],
+  "usa": []
+}

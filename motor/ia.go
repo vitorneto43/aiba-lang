@@ -328,14 +328,16 @@ func resolver(A [][]float64) []float64 {
 
 func (x *Motor) linha(v any) []float64 {
 	switch v.(type) {
-	case *Lista, *Tupla:
+	case *Lista, *Tupla, *PyObj:
 		is := x.itens(v, 0)
 		r := make([]float64, 0, len(is))
 		for _, i := range is {
 			if s, ok := i.(string); ok {
 				falha(0, "Troque o texto por número, por exemplo sim = 1 e não = 0.", "a IA achou o texto %s no meio dos números", repr(s))
 			}
-			if _, ok := i.(*Lista); ok { // imagem em linhas
+			_, l := i.(*Lista)
+			_, p := i.(*PyObj)
+			if l || p { // imagem em linhas
 				r = append(r, x.linha(i)...)
 				continue
 			}

@@ -1,0 +1,82 @@
+# Redes grandes: o PyTorch faz a conta, na placa de vídeo se houver
+import python.torch as torch
+
+class Cerebro {
+    def __init__ camadas=[128, 128] {
+        self.camadas = camadas
+        self.rede = None
+        self.classes = None
+        self.onde = "cpu"
+        if torch.cuda.is_available() { self.onde = "cuda" } elif torch.backends.mps.is_available() { self.onde = "mps" }
+    }
+
+    def numeros dados {
+        x = torch.tensor(dados, dtype=torch.float32)
+        if len(x.shape) == 1 { x = x.unsqueeze(1) }
+        return x.flatten(1).to(self.onde)
+    }
+
+    # respostas em texto: escolhe entre elas. Respostas em número: prevê o valor.
+    def treinar exemplos respostas voltas=200 lote=256 taxa=0.003 mostra=False {
+        x = self.numeros(exemplos)
+        self.media = x.mean(0, keepdim=True)
+        self.desvio = x.std(0, keepdim=True) + 0.000001
+        x = (x - self.media) / self.desvio
+        if type(respostas[0]) in ["str", "bool"] {
+            self.classes = sorted(set(respostas))
+            pos = {c: i for i, c in enumerate(self.classes)}
+            y = torch.tensor([pos[r] for r in respostas]).to(self.onde)
+            saidas = len(self.classes)
+            erro = torch.nn.CrossEntropyLoss()
+        } else {
+            self.classes = None
+            y = self.numeros(respostas)
+            self.ym = y.mean(0, keepdim=True)
+            self.yd = y.std(0, keepdim=True) + 0.000001
+            y = (y - self.ym) / self.yd
+            saidas = y.shape[1]
+            erro = torch.nn.MSELoss()
+        }
+        partes = []
+        antes = x.shape[1]
+        for c in self.camadas {
+            partes.append(torch.nn.Linear(antes, c))
+            partes.append(torch.nn.GELU())
+            antes = c
+        }
+        partes.append(torch.nn.Linear(antes, saidas))
+        self.rede = torch.nn.Sequential(*partes).to(self.onde)
+        passo = torch.optim.AdamW(self.rede.parameters(), lr=taxa)
+        n = x.shape[0]
+        for v in range(voltas) {
+            ordem = torch.randperm(n).to(self.onde)
+            total = 0
+            for i in range(0, n, lote) {
+                q = ordem[i:i + lote]
+                passo.zero_grad()
+                e = erro(self.rede(x[q]), y[q])
+                e.backward()
+                passo.step()
+                total = e
+            }
+            if mostra and (v % max(1, voltas // 10) == 0 or v == voltas - 1) { print f"volta {v + 1} de {voltas}, erro {float(total):.4f}, em {self.onde}" }
+        }
+        return self
+    }
+
+    def prever exemplos {
+        if self.rede == None { raise "treine o Cerebro antes de perguntar" }
+        x = (self.numeros(exemplos) - self.media) / self.desvio
+        s = self.rede(x).detach()
+        if self.classes { return [self.classes[i] for i in s.argmax(1).tolist()] }
+        s = (s * self.yd + self.ym).tolist()
+        return [l[0] if len(l) == 1 else l for l in s]
+    }
+
+    def nota exemplos respostas {
+        p = self.prever(exemplos)
+        if self.classes { return mean([1 if a == b else 0 for a, b in zip(p, respostas)]) }
+        m = mean(list(respostas))
+        return 1 - sum([(a - b) ** 2 for a, b in zip(p, respostas)]) / sum([(b - m) ** 2 for b in respostas])
+    }
+}

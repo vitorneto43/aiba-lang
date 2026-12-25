@@ -16,6 +16,7 @@ ouve('motor',e=>{switch(e.t){
  case'saida':escreve(e.s);break;
  case'pergunta':if(e.s)escreve(e.s);despeja();$('fIn').hidden=false;painel('resultado');aba('saida');$('iIn').focus();fim();break;
  case'grafico':grafico(e.grafico);break;
+ case'imagem':{const d=bloco('gr','');d.append(E('img',{src:'data:image/png;base64,'+e.imagem,alt:'Figura feita pelo programa'}));fim();break}
  case'arquivos':conta('arquivos');break;
  case'passo':if(!rodando)break;$('dep').hidden=false;linhaAtual={p:rodada,l:e.linha};marcaTudo();if(ativo()===rodada)cm().scrollIntoView({line:e.linha-1,ch:0},80);$('vars').innerHTML=(e.vars||[]).map(([n,v])=>`<tr><td>${esc(n)}</td><td>${esc(v)}</td></tr>`).join('')||'<tr><td>Nenhum valor guardado ainda</td></tr>';$('sbEst').textContent='Parado na linha '+e.linha;aba('saida');break;
  case'fim':if(!rodando)break;despeja();estado(false);if(e.parado)escreve('\nPrograma parado.\n','mut');else if(e.s)erro(e);else if(!out.childNodes.length)bloco('','<p class="mut">O programa rodou até o fim, mas não mostrou nada. Use print para mostrar.</p>');if(!e.parado&&!e.s)$('sbEst').textContent=(cortou?'Só o final, era muito texto. ':'')+'Pronto em '+(e.ms>999?(e.ms/1000).toFixed(1).replace('.',',')+' s':(e.ms||0)+' ms');conta('rodou',!e.s);break;

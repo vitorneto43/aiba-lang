@@ -1,0 +1,47 @@
+# Ferramentas para textos em português
+COMUNS = "a o as os um uma uns umas de do da dos das em no na nos nas por para com sem e ou mas que se ao aos à às é são foi ser ter tem como mais muito já não sim eu ele ela eles elas seu sua seus suas isso isto esse essa este esta quando onde quem porque pelo pela até entre sobre também só".split()
+
+def palavras texto { return [p.lower() for p in nlp_tokenize(texto) if p.isalpha()] }
+
+def contar_palavras texto { return len(palavras(texto)) }
+
+def sem_acento texto {
+    pares = {"á": "a", "à": "a", "â": "a", "ã": "a", "é": "e", "ê": "e", "í": "i", "ó": "o", "ô": "o", "õ": "o", "ú": "u", "ü": "u", "ç": "c"}
+    for k, v in pares.items() { texto = texto.replace(k, v).replace(k.upper(), v.upper()) }
+    return texto
+}
+
+# as palavras mais usadas, sem contar "de", "que", "para"...
+def mais_usadas texto quantas=5 {
+    c = {}
+    for p in palavras(texto) {
+        if p not in COMUNS and len(p) > 2 { c[p] = c.get(p, 0) + 1 }
+    }
+    return sorted(c.items(), key=lambda x: x[1], reverse=True)[:quantas]
+}
+
+def frases texto {
+    r = []
+    atual = ""
+    for c in texto.replace("\n", " ") {
+        atual += c
+        if c in ".!?" {
+            if len(atual.strip()) > 1 { r.append(atual.strip()) }
+            atual = ""
+        }
+    }
+    if atual.strip() { r.append(atual.strip()) }
+    return r
+}
+
+# escolhe as frases mais importantes, na ordem em que aparecem
+def resumir texto quantas=2 {
+    peso = dict(mais_usadas(texto, 1000))
+    notas = []
+    for i, f in enumerate(frases(texto)) {
+        ps = palavras(f)
+        if ps { notas.append((sum([peso.get(p, 0) for p in ps]) / len(ps) ** 0.5, i, f)) }
+    }
+    boas = sorted(notas, reverse=True)[:quantas]
+    return " ".join([x[2] for x in sorted(boas, key=lambda x: x[1])])
+}

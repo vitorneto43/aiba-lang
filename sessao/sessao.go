@@ -18,6 +18,7 @@ type Evento struct {
 	Vars    [][2]string `json:"vars,omitempty"`
 	Dica    string      `json:"dica,omitempty"`
 	Arquivo string      `json:"arquivo,omitempty"`
+	Imagem  []byte      `json:"imagem,omitempty"`
 	Parado  bool        `json:"parado,omitempty"`
 	Ms      int64       `json:"ms,omitempty"`
 }
@@ -91,6 +92,10 @@ func (s *Sessao) Rodar(codigo, arquivo string, depurar bool, paradas []int) {
 		s.descarrega()
 		s.Emite(Evento{T: "grafico", Grafico: &g})
 	}
+	a.Imagem = func(b []byte) {
+		s.descarrega()
+		s.Emite(Evento{T: "imagem", Imagem: b})
+	}
 	if g := a.Grava; g != nil {
 		a.Grava = func(n string, b []byte) error {
 			err := g(n, b)
@@ -134,6 +139,7 @@ func (s *Sessao) Rodar(codigo, arquivo string, depurar bool, paradas []int) {
 	go func() {
 		ini := time.Now()
 		err := m.Rodar(codigo, arquivo)
+		m.Fechar()
 		s.descarrega()
 		e := Evento{T: "fim", Ms: time.Since(ini).Milliseconds()}
 		s.mu.Lock()

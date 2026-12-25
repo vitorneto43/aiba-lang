@@ -1,0 +1,11 @@
+{
+  "nome": "tabelas",
+  "versao": "1.0.0",
+  "descricao": "Filtra, ordena, junta e soma tabelas, como em uma planilha",
+  "autor": "Veiga Softwares",
+  "aiba": "2.1.0",
+  "arquivos": [
+    "tabelas.aiba"
+  ],
+  "usa": []
+}

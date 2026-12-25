@@ -71,7 +71,7 @@ func chave(v any) any {
 		return chT("b" + x.String())
 	case *Tupla:
 		return chT(repr(x))
-	case *Objeto, *Classe, *Funcao:
+	case *Objeto, *Classe, *Funcao, *PyObj:
 		return x
 	}
 	falha(0, "Use texto, número ou tupla como chave.", "%s não pode ser chave de dicionário", tipoDe(v))
@@ -137,6 +137,8 @@ func tipoDe(v any) string {
 		return x.C.Nome
 	case *Modulo:
 		return "module"
+	case *PyObj:
+		return x.tipo
 	case *Modelo:
 		return "ai_model"
 	}
@@ -257,6 +259,8 @@ func textoN(v any, n int) string {
 		return "<" + x.C.Nome + ">"
 	case *Modulo:
 		return "<módulo " + x.Nome + ">"
+	case *PyObj:
+		return "<" + x.tipo + " do Python>"
 	case *Modelo:
 		return x.resumo()
 	}
@@ -404,6 +408,14 @@ func comparar(a, b any, l int) int {
 }
 
 func (x *Motor) conta(op string, a, b any, l int) any {
+	if _, ok := a.(*PyObj); ok {
+		defer na(l)
+		return x.pedePy(op, a, b)
+	}
+	if _, ok := b.(*PyObj); ok {
+		defer na(l)
+		return x.pedePy(op, a, b)
+	}
 	if o, ok := a.(*Objeto); ok {
 		if n := map[string]string{"+": "__add__", "-": "__sub__", "*": "__mul__", "/": "__truediv__"}[op]; n != "" {
 			if f, c := o.C.busca(n); f != nil {

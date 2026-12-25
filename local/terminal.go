@@ -58,7 +58,7 @@ func (v *Servidor) mandaTermo(s string) {
 	var c *exec.Cmd
 	if runtime.GOOS == "windows" {
 		c = exec.Command("cmd")
-		linhaWindows(c, `cmd /S /C "chcp 65001 >NUL & `+s+`"`)
+		linhaWindows(c, `cmd /S /C "chcp 65001 >NUL & cmd /S /C "`+s+`""`)
 	} else {
 		sh := os.Getenv("SHELL")
 		if sh == "" {

@@ -1,0 +1,11 @@
+{
+  "nome": "textos",
+  "versao": "1.0.0",
+  "descricao": "Conta palavras, acha as mais usadas, tira acentos e resume um texto",
+  "autor": "Veiga Softwares",
+  "aiba": "2.1.0",
+  "arquivos": [
+    "textos.aiba"
+  ],
+  "usa": []
+}

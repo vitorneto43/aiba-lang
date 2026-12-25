@@ -1,13 +1,16 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 
+	"github.com/vitorneto43/aiba-lang/local"
 	"github.com/vitorneto43/aiba-lang/motor"
 	"github.com/vitorneto43/aiba-lang/pacote"
 )
@@ -25,6 +28,10 @@ Pacotes
   aiba pacote instalar USUARIO/REPOSITORIO    instala do GitHub
   aiba pacote listar | remover NOME
   aiba pacote criar NOME           começa um pacote seu
+
+Bibliotecas do Python: no programa, use import python.NOME
+  aiba python instalar numpy       instala no ambiente em uso
+  aiba python listar | remover NOME
 
 Ambientes: cada um com os seus pacotes e a sua versão da Aiba
   aiba ambiente criar NOME [--aiba 2.1.0] [--de ambiente.json]
@@ -114,8 +121,12 @@ func comando(a []string) bool {
 				ns = f.Usa
 			}
 			for _, n := range ns {
-				_, err := pacote.Instalar(n, p, diz)
+				f, err := pacote.Instalar(n, p, diz)
 				sai(err)
+				if f != nil && len(f.Python) > 0 {
+					diz("Este pacote usa o Python: " + strings.Join(f.Python, ", "))
+					sai(local.Pip(append([]string{"install"}, f.Python...), os.Stdout))
+				}
 			}
 		case "remover", "remove":
 			sai(pacote.Remover(precisa(2, "o pacote"), p))
@@ -139,6 +150,20 @@ func comando(a []string) bool {
 			for _, f := range fs {
 				fmt.Printf("%-14s %-8s %s\n", f.Nome, f.Versao, f.Descricao)
 			}
+		default:
+			sai(fmt.Errorf("não conheço %q. Veja: aiba ajuda", q(1)))
+		}
+	case "python":
+		switch q(1) {
+		case "instalar", "install":
+			precisa(2, "a biblioteca")
+			sai(local.Pip(append([]string{"install"}, a[2:]...), os.Stdout))
+			diz("Pronto. No programa, use: import python." + strings.ReplaceAll(regexp.MustCompile(`^[A-Za-z0-9_.-]+`).FindString(a[2]), "-", "_"))
+		case "remover", "remove", "uninstall":
+			precisa(2, "a biblioteca")
+			sai(local.Pip(append([]string{"uninstall", "-y"}, a[2:]...), os.Stdout))
+		case "listar", "list", "":
+			sai(local.Pip([]string{"list"}, os.Stdout))
 		default:
 			sai(fmt.Errorf("não conheço %q. Veja: aiba ajuda", q(1)))
 		}
@@ -166,6 +191,9 @@ func comando(a []string) bool {
 			e.Nome = n
 			sai(pacote.CriarAmbiente(e, diz))
 			sai(pacote.UsarAmbiente(n))
+			if len(e.Python) > 0 {
+				sai(local.Pip(append([]string{"install"}, e.Python...), os.Stdout))
+			}
 			diz("Ambiente " + n + " criado e em uso.")
 		case "usar", "use", "activate":
 			sai(pacote.UsarAmbiente(precisa(2, "o ambiente")))
@@ -174,7 +202,12 @@ func comando(a []string) bool {
 			sai(pacote.ApagarAmbiente(precisa(2, "o ambiente")))
 			diz("Apagado: " + a[2])
 		case "exportar", "export":
-			b, err := pacote.Exportar()
+			var l bytes.Buffer
+			var py []string
+			if local.Pip([]string{"freeze"}, &l) == nil {
+				py = strings.Fields(l.String())
+			}
+			b, err := pacote.Exportar(py)
 			sai(err)
 			diz(string(b))
 		case "", "listar", "list":
