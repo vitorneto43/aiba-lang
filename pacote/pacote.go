@@ -71,6 +71,13 @@ var (
 func baixa(u string, limite int64) ([]byte, error) {
 	c := http.Client{Timeout: 5 * time.Minute}
 	r, err := c.Get(u)
+	for i := 1; i < 4 && (err != nil || r.StatusCode >= 500); i++ { // a internet às vezes falha por um instante
+		if err == nil {
+			r.Body.Close()
+		}
+		time.Sleep(time.Duration(i) * time.Second)
+		r, err = c.Get(u)
+	}
 	if err != nil {
 		return nil, errors.New("não consegui baixar. Confira a internet")
 	}
