@@ -68,10 +68,37 @@ var (
 	reAmb    = regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{N}_-]{0,40}$`)
 )
 
+// reserva é outro endereço para o mesmo arquivo, para quando o GitHub falha.
+func reserva(u string) string {
+	p, ok := strings.CutPrefix(u, "https://raw.githubusercontent.com/")
+	if !ok {
+		return ""
+	}
+	q := strings.SplitN(p, "/", 4)
+	if len(q) < 4 {
+		return ""
+	}
+	ref := "@" + q[2]
+	if q[2] == "HEAD" {
+		ref = ""
+	}
+	return "https://cdn.jsdelivr.net/gh/" + q[0] + "/" + q[1] + ref + "/" + q[3]
+}
+
 func baixa(u string, limite int64) ([]byte, error) {
+	b, err := baixa1(u, limite)
+	if r := reserva(u); r != "" && err != nil && !errors.Is(err, fs.ErrNotExist) {
+		if q, e := baixa1(r, limite); e == nil || errors.Is(e, fs.ErrNotExist) {
+			return q, e
+		}
+	}
+	return b, err
+}
+
+func baixa1(u string, limite int64) ([]byte, error) {
 	c := http.Client{Timeout: 5 * time.Minute}
 	r, err := c.Get(u)
-	for i := 1; i < 4 && (err != nil || r.StatusCode >= 500); i++ { // a internet às vezes falha por um instante
+	for i := 1; i < 3 && (err != nil || r.StatusCode >= 500); i++ { // a internet às vezes falha por um instante
 		if err == nil {
 			r.Body.Close()
 		}
