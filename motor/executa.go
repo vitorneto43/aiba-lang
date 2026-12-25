@@ -30,6 +30,7 @@ type Ambiente struct {
 	Grafico func(g Graf)
 	Passo   func(p Passo)                                                         // modo depurar: chamado antes de cada linha
 	Pede    func(url, chave string, corpo []byte) (status int, r []byte, e error) // para ai_ask
+	Pacote  func(nome string) (arquivo string, b []byte, e error)                 // pacotes instalados no ambiente
 	Var     func(nome string) string                                              // variáveis do sistema
 }
 type Graf struct {
@@ -59,6 +60,7 @@ type Motor struct {
 	fundo  int
 	mods   map[string]*Modulo
 	arq    string
+	raiz   string // pasta do programa principal
 	g      *escopo
 	sorte  *sorteio
 	passos int
@@ -88,6 +90,7 @@ func (x *Motor) Rodar(codigo, arquivo string) (err error) {
 		x.g.glob = x.g
 	}
 	x.arq = arquivo
+	x.raiz = path.Dir(strings.ReplaceAll(arquivo, "\\", "/"))
 	x.fundo = 0
 	defer func() {
 		if r := recover(); r != nil {
@@ -159,11 +162,20 @@ func (x *Motor) cmd(c *cmd, e *escopo) ctl {
 		if k.fim != nil {
 			fim = Texto(x.val(k.fim, e, c.l))
 		}
-		for i, a := range k.es {
+		for i := 0; i < len(k.es); i++ {
 			if i > 0 {
 				b.WriteString(sep)
 			}
-			v := x.val(a, e, c.l)
+			v := x.val(k.es[i], e, c.l)
+			// print bot.responder "oi": o método veio de outro arquivo, então só dá para saber agora
+			if m, ok := v.(*Metodo); ok && k.solto[i] && i+1 < len(k.es) {
+				var as []any
+				for k.solto[i] && i+1 < len(k.es) {
+					i++
+					as = append(as, x.val(k.es[i], e, c.l))
+				}
+				v = x.chamar(m, as, nil, c.l)
+			}
 			if f, ok := v.(*Funcao); ok && len(f.def.ps) == 0 {
 				v = x.chamar(f, nil, nil, c.l)
 			}
@@ -1159,13 +1171,32 @@ func (x *Motor) modulo(n string, l int) *Modulo {
 	if x.Amb.Abre == nil {
 		falha(l, d, "não achei o módulo %q", n)
 	}
-	b, err := x.Amb.Abre(path.Join(path.Dir(strings.ReplaceAll(x.arq, "\\", "/")), n+".aiba"))
+	aqui := path.Dir(strings.ReplaceAll(x.arq, "\\", "/"))
+	arq := path.Join(aqui, n+".aiba")
+	b, err := x.Amb.Abre(arq)
+	if errors.Is(err, os.ErrNotExist) { // pacote da pasta do projeto
+		for _, d := range []string{path.Join(x.raiz, "pacotes", n), path.Join(aqui, "..", n)} {
+			if errors.Is(err, os.ErrNotExist) && !strings.HasPrefix(d, "..") && !strings.Contains(n, "/") {
+				arq = path.Join(d, n+".aiba")
+				b, err = x.Amb.Abre(arq)
+			}
+		}
+	}
+	if errors.Is(err, os.ErrNotExist) && x.Amb.Pacote != nil {
+		var q string
+		if q, b, err = x.Amb.Pacote(n); err == nil {
+			arq = q
+		}
+	}
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			falha(l, d, "não achei o módulo %q", n)
+			falha(l, d+" Para instalar um pacote: aiba pacote instalar "+n, "não achei o módulo %q", n)
 		}
 		falha(l, "", "não consegui abrir %s.aiba: %v", n, err)
 	}
+	antes := x.arq
+	x.arq = arq
+	defer func() { x.arq = antes }()
 	p, err := analisar(string(b))
 	if err != nil {
 		q := err.(*Erro)

@@ -1,0 +1,29 @@
+# Descobre onde a IA acerta e onde ela erra
+def erros ia exemplos respostas {
+    r = []
+    for x, certa in zip(exemplos, respostas) {
+        dita = ia.predict(x)
+        if dita != certa { r.append({"exemplo": x, "certa": certa, "disse": dita}) }
+    }
+    return r
+}
+
+# nota de cada resposta: de cada 1, quantas ela acertou
+def por_resposta ia exemplos respostas {
+    total = {}
+    certo = {}
+    for x, certa in zip(exemplos, respostas) {
+        total[certa] = total.get(certa, 0) + 1
+        if ia.predict(x) == certa { certo[certa] = certo.get(certa, 0) + 1 }
+    }
+    return {k: round(certo.get(k, 0) / total[k], 2) for k in total}
+}
+
+def relatorio ia exemplos respostas {
+    print f"Acerto: {ia.test(exemplos, respostas):.0%}"
+    notas = por_resposta(ia, exemplos, respostas)
+    for k, v in notas.items() { print f"  {k}: {v:.0%}" }
+    e = erros(ia, exemplos, respostas)
+    print f"Erros: {len(e)}"
+    for x in e[:10] { print f"  {x['exemplo']} era {x['certa']}, ela disse {x['disse']}" }
+}

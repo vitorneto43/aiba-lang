@@ -1,0 +1,23 @@
+{
+  "id": "maiusculas",
+  "titulo": "Letras",
+  "descricao": "Deixa o texto marcado em maiúsculas, minúsculas ou em ordem. Feito em Aiba",
+  "versao": "1.0.0",
+  "autor": "Veiga Softwares",
+  "macaco": "2.1.0",
+  "permissoes": [],
+  "comandos": [
+    {
+      "titulo": "Letras: tudo maiúsculo",
+      "aiba": "maior.aiba"
+    },
+    {
+      "titulo": "Letras: tudo minúsculo",
+      "aiba": "menor.aiba"
+    },
+    {
+      "titulo": "Letras: linhas em ordem",
+      "aiba": "ordem.aiba"
+    }
+  ]
+}

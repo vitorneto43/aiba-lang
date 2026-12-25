@@ -1,0 +1,32 @@
+{
+  "id": "tema-veiga",
+  "titulo": "Tema Veiga",
+  "descricao": "As cores da Veiga Softwares: azul e verde",
+  "versao": "1.0.0",
+  "autor": "Veiga Softwares",
+  "macaco": "2.1.0",
+  "permissoes": [],
+  "temas": [
+    {
+      "nome": "Veiga",
+      "cores": {
+        "fundo": "#0b0d12",
+        "painel": "#141926",
+        "sobe": "#1f2a3f",
+        "linha": "#2b3850",
+        "txt": "#e8eefc",
+        "mut": "#a9b7d6",
+        "sol": "#18e0b5",
+        "tintasol": "#04241c",
+        "mal": "#ff8a7a",
+        "k": "#6fb1ff",
+        "s": "#8ff0c9",
+        "n": "#ffd27a",
+        "c": "#8494b8",
+        "b": "#c4b5ff",
+        "i": "#18e0b5",
+        "f": "#ffffff"
+      }
+    }
+  ]
+}

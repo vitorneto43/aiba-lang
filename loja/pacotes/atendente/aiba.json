@@ -1,0 +1,9 @@
+{
+  "nome": "atendente",
+  "versao": "1.0.0",
+  "descricao": "Monta um atendente automático a partir de perguntas e respostas",
+  "autor": "Veiga Softwares",
+  "aiba": "2.1.0",
+  "arquivos": ["atendente.aiba"],
+  "usa": []
+}

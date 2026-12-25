@@ -1,0 +1,36 @@
+{
+  "id": "frases",
+  "titulo": "Frases prontas",
+  "descricao": "Mais atalhos para escrever: csv, grafico, menu, sorteio e prova",
+  "versao": "1.0.0",
+  "autor": "Veiga Softwares",
+  "macaco": "2.1.0",
+  "permissoes": [],
+  "frases": [
+    {
+      "nome": "csv",
+      "texto": "tabela = read_csv \"|dados.csv\"\nfor linha in tabela {\n    print linha\n}",
+      "explica": "abre uma tabela"
+    },
+    {
+      "nome": "grafico",
+      "texto": "plot [|1, 4, 9, 16] \"Título\"",
+      "explica": "desenha um gráfico"
+    },
+    {
+      "nome": "menu",
+      "texto": "while True {\n    opcao = input \"|1 para começar, 0 para sair: \"\n    if opcao == \"0\" { break }\n    print \"Você escolheu\" opcao\n}",
+      "explica": "um menu que repete"
+    },
+    {
+      "nome": "sorteio",
+      "texto": "import random\nprint random.choice([|\"Ana\", \"Bia\", \"Caio\"])",
+      "explica": "sorteia da lista"
+    },
+    {
+      "nome": "prova",
+      "texto": "treino_x, treino_y, prova_x, prova_y = ai_split(|exemplos, respostas)\nia = ai_train(treino_x, treino_y)\nprint \"Nota na prova:\" ia.test(prova_x, prova_y)",
+      "explica": "treina e faz a prova"
+    }
+  ]
+}

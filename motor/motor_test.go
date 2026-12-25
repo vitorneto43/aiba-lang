@@ -10,7 +10,7 @@ import (
 func roda(t *testing.T, cod string, entrada ...string) (string, error) {
 	t.Helper()
 	var b strings.Builder
-	arqs := map[string][]byte{"util.aiba": []byte("def dobro x { return x * 2 }\ntaxa = 5"), "ruim.aiba": []byte("a = 1\nb = a / 0")}
+	arqs := map[string][]byte{"util.aiba": []byte("def dobro x { return x * 2 }\ntaxa = 5"), "pasta/cont.aiba": []byte("def dobro x { return x * 2 }"), "bot.aiba": []byte("class Bot {\n def fala x { return \"eco \" + x }\n}"), "pacotes/som/som.aiba": []byte("from auxiliar import oi\ndef fala { return oi() }"), "pacotes/som/auxiliar.aiba": []byte("def oi { return \"oi\" }"), "ruim.aiba": []byte("a = 1\nb = a / 0")}
 	m := Novo(Ambiente{
 		Escreve: func(s string) { b.WriteString(s) },
 		Le: func(p string) (string, bool) {
@@ -53,6 +53,9 @@ func TestSaidas(t *testing.T) {
 		{"a, b = 1, 2\na, b = b, a\nprint a b\n(x, y) = (5, 6)\nprint x + y\nt = 1,\nprint t", "2 1\n11\n(1,)\n"},
 		{"import math\nfrom math import sqrt, pi as p\nprint math.sqrt 16\nprint sqrt 9\nprint round p 2\nprint math.floor 2.7", "4.0\n3.0\n3.14\n2\n"},
 		{"import util\nfrom util import dobro\nprint util.dobro 4\nprint dobro 5\nprint util.taxa", "8\n10\n5\n"},
+		{"from pasta.cont import dobro\nprint dobro 21", "42\n"},
+		{"from bot import Bot\nb = Bot()\nprint b.fala \"a\"\nx = b.fala \"b\"\nprint x, b.fala \"c\", 1", "eco a\neco b eco c 1\n"},
+		{"import som\nprint som.fala", "oi\n"},
 		{"f = lambda x, y=2: x * y\nprint f 4\nprint f(4, 3)\nprint sorted([\"bb\", \"a\"], key=lambda s: len(s))\nprint map (lambda x: x + 1) [1, 2]", "8\n12\n['a', 'bb']\n[2, 3]\n"},
 		{"def f a, b=2, *r { return [a, b, r] }\nprint f 1\nprint f 1 3 4 5\nprint f(1, b=9)", "[1, 2, []]\n[1, 3, [4, 5]]\n[1, 9, []]\n"},
 		{"s = \"Olá Mundo\"\nprint s.lower() s.upper s.replace(\"Olá\", \"Oi\") s.split() \",\".join([\"a\", \"b\"])\nprint s.split \" \"\nprint s[0:3] len(s)", "olá mundo OLÁ MUNDO Oi Mundo ['Olá', 'Mundo'] a,b\n['Olá', 'Mundo']\nOlá 9\n"},
@@ -169,5 +172,13 @@ func TestExemplos(t *testing.T) {
 		if e := Conferir(string(b)); e != nil {
 			t.Error(a, e)
 		}
+	}
+}
+
+func TestFormatar(t *testing.T) {
+	s, e := Formatar("def f a {\n  x = [\n1,\n2\n]   \nif a {\nreturn x\n} else {\nreturn 0\n}\n}\n\n\n\nt = \"\"\"a\n  b\"\"\"\nprint f 1")
+	q := "def f a {\n    x = [\n        1,\n        2\n    ]\n    if a {\n        return x\n    } else {\n        return 0\n    }\n}\n\nt = \"\"\"a\n  b\"\"\"\nprint f 1\n"
+	if e != nil || s != q {
+		t.Fatalf("%q %v", s, e)
 	}
 }

@@ -1,10 +1,11 @@
-// aiba-ide abre a IDE da linguagem Aiba em uma janela própria.
+// macaco abre o Macaco, a IDE da linguagem Aiba, em uma janela própria.
 package main
 
 import (
 	"fmt"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -17,8 +18,8 @@ import (
 
 func main() {
 	if err := abre(); err != nil {
-		os.WriteFile(filepath.Join(os.TempDir(), "aiba-erro.txt"), []byte(err.Error()), 0o600)
-		fmt.Fprintln(os.Stderr, "Não consegui abrir a Aiba:", err)
+		os.WriteFile(filepath.Join(os.TempDir(), "macaco-erro.txt"), []byte(err.Error()), 0o600)
+		fmt.Fprintln(os.Stderr, "Não consegui abrir o Macaco:", err)
 		os.Exit(1)
 	}
 }
@@ -27,6 +28,16 @@ func abre() error {
 	p, err := local.PastaPadrao()
 	if err != nil {
 		return err
+	}
+	arq := ""
+	if len(os.Args) > 1 { // aberto com dois cliques em um arquivo, ou com uma pasta
+		if a, err := filepath.Abs(os.Args[1]); err == nil {
+			if i, err := os.Stat(a); err == nil {
+				if p = a; !i.IsDir() {
+					p, arq = filepath.Dir(a), filepath.Base(a)
+				}
+			}
+		}
 	}
 	s, err := local.NovoServidor(p)
 	if err != nil {
@@ -39,6 +50,9 @@ func abre() error {
 	u, h, l, err := s.Abrir(telas)
 	if err != nil {
 		return err
+	}
+	if arq != "" {
+		u += "&a=" + url.QueryEscape(arq)
 	}
 	go (&http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second}).Serve(l)
 	if os.Getenv("AIBA_SEM_JANELA") != "" {

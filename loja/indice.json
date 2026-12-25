@@ -1,0 +1,66 @@
+{
+ "pacotes": [
+  {
+   "nome": "atendente",
+   "versao": "1.0.0",
+   "descricao": "Monta um atendente automático a partir de perguntas e respostas",
+   "autor": "Veiga Softwares",
+   "usa": [],
+   "origem": "vitorneto43/aiba-lang/loja/pacotes/atendente"
+  },
+  {
+   "nome": "avaliar",
+   "versao": "1.0.0",
+   "descricao": "Mostra onde a sua IA erra: tabela de acertos, erros e nota por resposta",
+   "autor": "Veiga Softwares",
+   "usa": [],
+   "origem": "vitorneto43/aiba-lang/loja/pacotes/avaliar"
+  },
+  {
+   "nome": "dados",
+   "versao": "1.0.0",
+   "descricao": "Contas com listas: mediana, desvio, moda, normalizar e limpar tabelas",
+   "autor": "Veiga Softwares",
+   "usa": [],
+   "origem": "vitorneto43/aiba-lang/loja/pacotes/dados"
+  }
+ ],
+ "plugins": [
+  {
+   "nome": "contador",
+   "titulo": "Contador",
+   "versao": "1.0.0",
+   "descricao": "Mostra quantas linhas e palavras o arquivo tem, na barra de baixo",
+   "autor": "Veiga Softwares",
+   "usa": [],
+   "origem": "vitorneto43/aiba-lang/loja/plugins/contador"
+  },
+  {
+   "nome": "frases",
+   "titulo": "Frases prontas",
+   "versao": "1.0.0",
+   "descricao": "Mais atalhos para escrever: csv, grafico, menu, sorteio e prova",
+   "autor": "Veiga Softwares",
+   "usa": [],
+   "origem": "vitorneto43/aiba-lang/loja/plugins/frases"
+  },
+  {
+   "nome": "maiusculas",
+   "titulo": "Letras",
+   "versao": "1.0.0",
+   "descricao": "Deixa o texto marcado em maiúsculas, minúsculas ou em ordem. Feito em Aiba",
+   "autor": "Veiga Softwares",
+   "usa": [],
+   "origem": "vitorneto43/aiba-lang/loja/plugins/maiusculas"
+  },
+  {
+   "nome": "tema-veiga",
+   "titulo": "Tema Veiga",
+   "versao": "1.0.0",
+   "descricao": "As cores da Veiga Softwares: azul e verde",
+   "autor": "Veiga Softwares",
+   "usa": [],
+   "origem": "vitorneto43/aiba-lang/loja/plugins/tema-veiga"
+  }
+ ]
+}

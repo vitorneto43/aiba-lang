@@ -11,39 +11,24 @@ import (
 
 	"github.com/vitorneto43/aiba-lang/local"
 	"github.com/vitorneto43/aiba-lang/motor"
+	"github.com/vitorneto43/aiba-lang/pacote"
 )
 
 func main() {
 	a := os.Args[1:]
+	outraVersao(a)
 	if len(a) == 0 {
 		conversa()
 		return
 	}
-	switch a[0] {
-	case "-h", "--help", "ajuda":
-		fmt.Println("Como usar:\n  aiba programa.aiba      roda um programa\n  aiba conferir arq.aiba  só confere a escrita\n  aiba                    abre a conversa: digite e veja o resultado\n  aiba versao             mostra a versão")
-		return
-	case "-v", "--version", "versao", "versão":
-		fmt.Println("Aiba " + motor.Versao)
+	if comando(a) {
 		return
 	}
-	so := a[0] == "conferir" && len(a) > 1
 	arq := a[0]
-	if so {
-		arq = a[1]
-	}
 	b, err := os.ReadFile(arq)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Não consegui abrir %q.\n", arq)
+		fmt.Fprintf(os.Stderr, "Não consegui abrir %q. Para ver o que dá para fazer: aiba ajuda\n", arq)
 		os.Exit(2)
-	}
-	if so {
-		if err := motor.Conferir(string(b)); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
-		}
-		fmt.Println("Tudo certo com a escrita.")
-		return
 	}
 	out := bufio.NewWriter(os.Stdout)
 	m := motor.Novo(ambiente(out))
@@ -71,10 +56,11 @@ func ambiente(out *bufio.Writer) motor.Ambiente {
 			s, err := in.ReadString('\n')
 			return strings.TrimRight(s, "\r\n"), err == nil || s != ""
 		},
-		Abre:  os.ReadFile,
-		Grava: func(n string, b []byte) error { return os.WriteFile(n, b, 0o644) },
-		Pede:  local.Pede,
-		Var:   os.Getenv,
+		Abre:   os.ReadFile,
+		Grava:  func(n string, b []byte) error { return os.WriteFile(n, b, 0o644) },
+		Pacote: pacote.Achar,
+		Pede:   local.Pede,
+		Var:    os.Getenv,
 	}
 }
 func para(m *motor.Motor) {
@@ -89,7 +75,7 @@ func para(m *motor.Motor) {
 }
 
 func conversa() {
-	fmt.Println("Aiba " + motor.Versao + ". Digite o código e aperte Enter. Para sair, digite sair.")
+	fmt.Println("Aiba " + motor.Versao + ". AI é AIBA. Digite o código e aperte Enter. Para sair, digite sair.")
 	out := bufio.NewWriter(os.Stdout)
 	in := bufio.NewReader(os.Stdin)
 	amb := ambiente(out)

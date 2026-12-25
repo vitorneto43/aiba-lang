@@ -112,6 +112,7 @@ type (
 	}
 	cPrint struct {
 		es       []expr
+		solto    []bool // o próximo valor veio sem vírgula
 		sep, fim expr
 	}
 	cSe struct {
@@ -247,14 +248,18 @@ func (p *analisador) conhecer() {
 					ult = j
 				}
 			}
-			if i < 2 || ts[i-2].s != "from" {
+			de := i // onde a linha começa: from pasta.modulo import x
+			for de > 0 && ts[de-1].t != tLinha {
+				de--
+			}
+			if ts[de].s != "from" {
 				if _, pronto := modulos[ts[i+1].s]; !pronto {
 					p.mods[ts[ult].s] = true
 				}
 				break
 			}
 			var pronto map[string]any
-			if f, ok := modulos[ts[i-1].s]; ok {
+			if f, ok := modulos[ts[i-1].s]; ok && de == i-2 {
 				pronto = f()
 			}
 			for j := i + 1; j < len(ts) && ts[j].t != tLinha; j++ {
@@ -669,6 +674,7 @@ func (p *analisador) imprime() cPrint {
 		} else {
 			p.arg++
 			c.es = append(c.es, p.expressao())
+			c.solto = append(c.solto, !p.op(","))
 			p.arg--
 		}
 		if p.comeOp(",") {
@@ -953,8 +959,8 @@ func (p *analisador) chamavel(e expr) bool {
 		}
 		return p.comandos[x.n]
 	case eAttr:
-		if m, ok := x.o.(eNome); ok && p.mods[m.n] {
-			return true
+		if m, ok := x.o.(eNome); ok && p.mods[m.n] || p.arg == 0 {
+			return true // fora do print, um valor depois do nome só pode ser chamada
 		}
 		return p.metodos[x.n]
 	}

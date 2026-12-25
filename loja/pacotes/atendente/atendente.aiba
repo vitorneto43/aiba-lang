@@ -1,0 +1,40 @@
+# Um atendente pronto: ensine as perguntas e as respostas
+class Atendente {
+    def __init__ nome="Atendente" minimo=0.5 {
+        self.nome = nome
+        self.minimo = minimo
+        self.frases = []
+        self.assuntos = []
+        self.respostas = {}
+        self.ia = None
+    }
+
+    # ensinar("preço", ["quanto custa", "qual o valor"], "Custa R$ 10.")
+    def ensinar assunto frases resposta {
+        for f in frases {
+            self.frases.append(f)
+            self.assuntos.append(assunto)
+        }
+        self.respostas[assunto] = resposta
+        self.ia = None
+    }
+
+    def responder pergunta {
+        if self.ia == None { self.ia = ai_train(self.frases, self.assuntos, name=self.nome) }
+        chances = self.ia.chances(pergunta)
+        assunto = chances.keys()[0]
+        if chances[assunto] < self.minimo {
+            return "Não entendi. Pode explicar de outro jeito?"
+        }
+        return self.respostas[assunto]
+    }
+
+    def conversar {
+        print "Digite sair para terminar."
+        while True {
+            p = input("Você: ")
+            if p.lower().strip() == "sair" { break }
+            print self.nome + ": " + self.responder(p)
+        }
+    }
+}

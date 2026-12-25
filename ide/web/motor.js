@@ -9,6 +9,8 @@ function trata(m){
   if(m.f==='rodar'){aiba.limpar();for(const [n,d] of m.arquivos)aiba.arquivo(n,d);aiba.rodar(m.codigo,m.nome,m.depurar,JSON.stringify(m.paradas))}
   else if(m.f==='entrada')aiba.entrada(m.s);
   else if(m.f==='passo')aiba.passo(m.s);
+  else if(m.f==='conversa'){for(const [n,d] of m.arquivos)aiba.arquivo(n,d);aiba.conversa(m.s)}
+  else if(m.f==='formatar')postMessage({conferir:m.n,r:aiba.formatar(m.codigo)});
   else if(m.f==='conferir')postMessage({conferir:m.n,r:JSON.parse(aiba.conferir(m.codigo))});
 }
 onmessage=async({data:m})=>{

@@ -14,12 +14,12 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/vitorneto43/aiba-lang/motor"
+	"github.com/vitorneto43/aiba-lang/pacote"
 	"github.com/vitorneto43/aiba-lang/sessao"
 )
 
@@ -31,6 +31,9 @@ type Servidor struct {
 	s     *sessao.Sessao
 	mu    sync.Mutex
 	telas map[chan []byte]bool
+	pm    sync.RWMutex // troca de pasta
+	termo *terminal
+	aqui  string // pasta em que o terminal está
 	vazio time.Time
 	porta string
 }
@@ -65,9 +68,10 @@ func NovoServidor(pasta string) (*Servidor, error) {
 		return nil, err
 	}
 	v := &Servidor{Chave: hex.EncodeToString(b), Pasta: pasta, raiz: r, telas: map[chan []byte]bool{}, vazio: time.Now().Add(time.Minute)}
+	v.aqui = pasta
 	v.s = &sessao.Sessao{Emite: v.emite, Base: motor.Ambiente{
 		Abre: func(n string) ([]byte, error) {
-			f, err := r.Open(filepath.Clean(n))
+			f, err := v.r().Open(filepath.Clean(n))
 			if err != nil {
 				if !errors.Is(err, fs.ErrNotExist) {
 					err = errors.New("na IDE, o programa só abre arquivos da pasta Aiba")
@@ -77,15 +81,42 @@ func NovoServidor(pasta string) (*Servidor, error) {
 			defer f.Close()
 			return io.ReadAll(f)
 		},
-		Grava: func(n string, b []byte) error { return v.grava(filepath.Clean(n), b) },
-		Pede:  Pede,
-		Var:   os.Getenv,
+		Grava:  func(n string, b []byte) error { return v.grava(filepath.Clean(n), b) },
+		Pacote: pacote.Achar,
+		Pede:   Pede,
+		Var:    os.Getenv,
 	}}
 	return v, nil
 }
 
+func (v *Servidor) r() *os.Root { v.pm.RLock(); defer v.pm.RUnlock(); return v.raiz }
+
+// Trocar abre outra pasta de projeto.
+func (v *Servidor) Trocar(p string) error {
+	p, err := filepath.Abs(p)
+	if err != nil {
+		return err
+	}
+	if i, err := os.Stat(p); err != nil || !i.IsDir() {
+		return errors.New("esta pasta não existe")
+	}
+	r, err := os.OpenRoot(p)
+	if err != nil {
+		return errors.New("o computador não deixou abrir esta pasta")
+	}
+	v.pm.Lock()
+	v.raiz, v.Pasta, v.aqui = r, p, p
+	v.pm.Unlock()
+	return nil
+}
+
 func (v *Servidor) grava(n string, b []byte) error {
-	f, err := v.raiz.Create(n)
+	if d := filepath.Dir(n); d != "." {
+		if err := v.r().MkdirAll(d, 0o755); err != nil {
+			return errors.New("não consegui criar a pasta")
+		}
+	}
+	f, err := v.r().Create(n)
 	if err != nil {
 		if !errors.Is(err, fs.ErrPermission) {
 			err = errors.New("na IDE, o programa só grava dentro da pasta Aiba")
@@ -115,7 +146,47 @@ func (v *Servidor) emite(e sessao.Evento) {
 	}
 }
 
-var nomeOk = regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,79}$`)
+var parteOk = regexp.MustCompile(`^[\p{L}\p{N}_][\p{L}\p{N} ._()+@-]{0,99}$`)
+
+// nomeOk aceita caminhos dentro do projeto. Dos escondidos, só a pasta .aiba e o .gitignore.
+func nomeOk(n string) bool {
+	if len(n) > 300 {
+		return false
+	}
+	ps := strings.Split(n, "/")
+	for i, p := range ps {
+		if i == 0 && len(ps) > 1 && (p == ".aiba" || p == ".github") || i == len(ps)-1 && p == ".gitignore" {
+			continue
+		}
+		if !parteOk.MatchString(p) || strings.HasSuffix(p, ".") || strings.HasSuffix(p, " ") {
+			return false
+		}
+	}
+	return true
+}
+
+func (v *Servidor) lista() []string {
+	r := []string{}
+	fs.WalkDir(v.r().FS(), ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if d.IsDir() {
+			if n := d.Name(); p != "." && (n == ".git" || n == "node_modules" || n == "__pycache__" || n == ".venv" || strings.Count(p, "/") > 8) {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if d.Type().IsRegular() && nomeOk(p) {
+			r = append(r, p)
+		}
+		if len(r) >= 5000 {
+			return fs.SkipAll
+		}
+		return nil
+	})
+	return r
+}
 
 func (v *Servidor) Abrir(telas fs.FS) (string, http.Handler, net.Listener, error) {
 	l, err := net.Listen("tcp", "127.0.0.1:0")
@@ -131,20 +202,23 @@ func (v *Servidor) rotas(telas fs.FS) http.Handler {
 	m.Handle("GET /", http.FileServerFS(telas))
 	m.HandleFunc("GET /api/eventos", v.eventos)
 	m.HandleFunc("GET /api/pasta", func(w http.ResponseWriter, _ *http.Request) { io.WriteString(w, v.Pasta) })
-	m.HandleFunc("GET /api/arquivos", func(w http.ResponseWriter, _ *http.Request) {
-		r := []string{}
-		es, _ := os.ReadDir(v.Pasta)
-		for _, e := range es {
-			if e.Type().IsRegular() && nomeOk.MatchString(e.Name()) {
-				r = append(r, e.Name())
-			}
+	m.HandleFunc("GET /api/arquivos", func(w http.ResponseWriter, _ *http.Request) { json.NewEncoder(w).Encode(v.lista()) })
+	m.HandleFunc("GET /api/config", func(w http.ResponseWriter, _ *http.Request) {
+		b, err := os.ReadFile(arqConfig())
+		if err != nil {
+			b = []byte("{}")
 		}
-		sort.Slice(r, func(i, j int) bool { return strings.ToLower(r[i]) < strings.ToLower(r[j]) })
-		json.NewEncoder(w).Encode(r)
+		w.Write(b)
+	})
+	m.HandleFunc("PUT /api/config", func(w http.ResponseWriter, r *http.Request) {
+		b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 30<<20))
+		if err != nil || !json.Valid(b) || os.MkdirAll(pacote.Casa(), 0o755) != nil || os.WriteFile(arqConfig()+".novo", b, 0o600) != nil || os.Rename(arqConfig()+".novo", arqConfig()) != nil {
+			http.Error(w, "Não consegui guardar os ajustes.", 500)
+		}
 	})
 	nome := func(w http.ResponseWriter, r *http.Request) string {
 		n := r.URL.Query().Get("n")
-		if !nomeOk.MatchString(n) {
+		if !nomeOk(n) {
 			http.Error(w, "Este nome não serve.", 400)
 			return ""
 		}
@@ -152,7 +226,7 @@ func (v *Servidor) rotas(telas fs.FS) http.Handler {
 	}
 	m.HandleFunc("GET /api/arquivo", func(w http.ResponseWriter, r *http.Request) {
 		if n := nome(w, r); n != "" {
-			f, err := v.raiz.Open(n)
+			f, err := v.r().Open(n)
 			if err != nil {
 				http.Error(w, "Não achei o arquivo.", 404)
 				return
@@ -175,16 +249,20 @@ func (v *Servidor) rotas(telas fs.FS) http.Handler {
 	})
 	m.HandleFunc("DELETE /api/arquivo", func(w http.ResponseWriter, r *http.Request) {
 		if n := nome(w, r); n != "" {
-			if err := v.raiz.Remove(n); err != nil {
+			if err := v.r().Remove(n); err != nil {
 				http.Error(w, "Não consegui apagar.", 500)
+				return
+			}
+			// some também com as pastas que ficaram vazias
+			for d := filepath.Dir(n); d != "." && v.r().Remove(d) == nil; d = filepath.Dir(d) {
 			}
 		}
 	})
 	m.HandleFunc("POST /api/{f}", func(w http.ResponseWriter, r *http.Request) {
 		var p struct {
-			Codigo, Nome, S string
-			Depurar         bool
-			Paradas         []int
+			Codigo, Nome, S, De, Para string
+			Depurar                   bool
+			Paradas                   []int
 		}
 		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 10<<20)).Decode(&p) != nil {
 			http.Error(w, "Pedido inválido.", 400)
@@ -202,6 +280,47 @@ func (v *Servidor) rotas(telas fs.FS) http.Handler {
 		case "conferir":
 			json.NewEncoder(w).Encode(sessao.Conferir(p.Codigo))
 			return
+		case "conversa":
+			v.s.Conversa(p.S)
+		case "formatar":
+			t, err := motor.Formatar(p.Codigo)
+			if err != nil {
+				io.WriteString(w, "null")
+				return
+			}
+			json.NewEncoder(w).Encode(t)
+			return
+		case "renomear":
+			if !nomeOk(p.De) || !nomeOk(p.Para) {
+				http.Error(w, "Este nome não serve.", 400)
+				return
+			}
+			if d := filepath.Dir(p.Para); d != "." {
+				v.r().MkdirAll(d, 0o755)
+			}
+			if err := v.r().Rename(p.De, p.Para); err != nil {
+				http.Error(w, "Não consegui mudar o nome.", 500)
+				return
+			}
+			for d := filepath.Dir(p.De); d != "." && v.r().Remove(d) == nil; d = filepath.Dir(d) {
+			}
+		case "abrirpasta":
+			d := p.S
+			if d == "" {
+				d = escolhePasta()
+			}
+			if d == "" {
+				io.WriteString(w, `{"nada":true}`)
+				return
+			}
+			if err := v.Trocar(d); err != nil {
+				http.Error(w, err.Error(), 400)
+				return
+			}
+		case "termo":
+			v.mandaTermo(p.S)
+		case "termoparar":
+			v.paraTermo()
 		default:
 			http.NotFound(w, r)
 			return
@@ -217,7 +336,12 @@ func (v *Servidor) rotas(telas fs.FS) http.Handler {
 		h := w.Header()
 		h.Set("Cache-Control", "no-store")
 		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("X-Frame-Options", "DENY")
+		h.Set("X-Frame-Options", "SAMEORIGIN")
+		if r.URL.Path == "/plugin.html" || r.URL.Path == "/plugin.js" {
+			h.Set("Access-Control-Allow-Origin", "*") // o plugin roda isolado, sem origem
+		} else {
+			h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'")
+		}
 		h.Set("Referrer-Policy", "no-referrer")
 		if strings.HasPrefix(r.URL.Path, "/api/") {
 			k := r.Header.Get("X-Aiba")
@@ -275,6 +399,7 @@ func (v *Servidor) EsperaFechar() {
 		v.mu.Unlock()
 		if acabou {
 			v.s.Parar()
+			v.paraTermo()
 			return
 		}
 	}

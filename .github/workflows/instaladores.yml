@@ -1,20 +1,129 @@
+# Monta e testa os instaladores em Windows, Mac e Linux de verdade.
+# Quando a versão muda no ramo main, publica um lançamento novo com tudo pronto para baixar.
 name: Instaladores
 on:
   push:
-    branches: [teste-instaladores]
+    branches: [main, teste-instaladores]
+    paths-ignore: ['**.md', 'loja/**']
 permissions:
   contents: write
 jobs:
-  olha:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+  programas:
+    runs-on: ubuntu-latest
+    outputs: {versao: "${{ steps.v.outputs.v }}"}
     steps:
       - uses: actions/checkout@v4
-      - shell: bash
+      - uses: actions/setup-go@v5
+        with: {go-version: '1.26', cache: false}
+      - id: v
+        run: echo "v=$(sed -n 's/^const Versao = "\(.*\)"/\1/p' motor/versao.go)" >> "$GITHUB_OUTPUT"
+      - run: ./montar.sh
+      - run: |
+          export CGO_ENABLED=0; mkdir -p pronto/{windows,mac,linux} saida
+          L="-s -w"
+          f(){ GOOS=$1 GOARCH=$2 go build -trimpath -ldflags "$L $5" -o "$4" ./cmd/$3; }
+          f windows amd64 aiba pronto/windows/aiba.exe; f windows amd64 macaco pronto/windows/macaco.exe "-H=windowsgui"
+          for a in arm64 amd64; do f darwin $a aiba pronto/mac/aiba-$a; f darwin $a macaco pronto/mac/macaco-$a; done
+          f linux amd64 aiba pronto/linux/aiba; f linux amd64 macaco pronto/linux/macaco; f linux arm64 aiba saida/aiba-linux-arm64
+          cp pronto/windows/aiba.exe saida/aiba-windows-amd64.exe; cp pronto/linux/aiba saida/aiba-linux-amd64; cp pronto/mac/aiba-arm64 saida/aiba-darwin-arm64; cp pronto/mac/aiba-amd64 saida/aiba-darwin-amd64
+      - uses: actions/upload-artifact@v4
+        with: {name: pronto, path: pronto}
+      - uses: actions/upload-artifact@v4
+        with: {name: saida-cru, path: saida}
+  windows:
+    needs: programas
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: pronto, path: pronto}
+      - shell: pwsh
         run: |
-          { uname -a; go version; node --version; which iscc makensis pkgbuild productbuild dpkg-deb rpmbuild; ls "/c/Program Files (x86)" 2>/dev/null; ls /Applications 2>/dev/null; } > "r-${{ matrix.os }}.txt" 2>&1 || true
-          git config user.name Claude; git config user.email noreply@anthropic.com
-          git checkout --orphan "log-${{ matrix.os }}"; git rm -rfq --cached .; git add -f "r-${{ matrix.os }}.txt"; git commit -qm log; git push -f origin "log-${{ matrix.os }}"
+          foreach ($p in 'Aiba','Macaco') { iscc /Qp "/DProduto=$p" "/DVersao=${{ needs.programas.outputs.versao }}" instalador\windows.iss; if ($LASTEXITCODE) { exit 1 } }
+      - name: Instalar, usar e desinstalar
+        shell: pwsh
+        run: |
+          mkdir prova | Out-Null
+          & {
+          $antes = [Environment]::GetEnvironmentVariable('Path','User')
+          foreach ($p in 'Aiba','Macaco') { $x = Start-Process "saida\$p-Windows.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=""' -Wait -PassThru; "instalador $p : $($x.ExitCode)" }
+          $d = "$env:LOCALAPPDATA\Programs"
+          $u = [Environment]::GetEnvironmentVariable('Path','User'); "PATH tem Aiba e Macaco: " + ($u -like "*$d\Aiba*" -and $u -like "*$d\Macaco*")
+          "atalho: " + (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Macaco.lnk")
+          "abre .aiba com: " + (Get-ItemProperty 'HKCU:\Software\Classes\Aiba.Programa\shell\open\command').'(default)'
+          node instalador/fumaca.mjs "$d\Aiba\aiba.exe" "$d\Macaco\macaco.exe"; "fumaca: $LASTEXITCODE"
+          Set-Content oi.aiba "print `"oi do Windows`"" ; $j = Start-Process "$d\Macaco\macaco.exe" (Resolve-Path oi.aiba) -PassThru; Start-Sleep 14
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size); $i.Save("$pwd\prova\windows.png")
+          Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 20; "macaco fechou junto: $($j.HasExited)"
+          foreach ($p in 'Aiba','Macaco') { Start-Process "$d\$p\unins000.exe" '/VERYSILENT' -Wait }; Start-Sleep 4
+          "sobrou pasta: " + ((Test-Path "$d\Aiba") -or (Test-Path "$d\Macaco")); "PATH voltou: " + ([Environment]::GetEnvironmentVariable('Path','User').TrimEnd(';') -eq "$antes".TrimEnd(';'))
+          } 2>&1 | Tee-Object prova\windows.txt
+          if (-not (Select-String 'fumaca: 0' prova\windows.txt)) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: prova-windows, path: prova}
+      - uses: actions/upload-artifact@v4
+        with: {name: saida-windows, path: saida}
+  mac:
+    needs: programas
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: pronto, path: pronto}
+      - run: instalador/mac.sh ${{ needs.programas.outputs.versao }}
+      - name: Instalar e usar
+        run: |
+          set -o pipefail; mkdir prova; {
+          for p in Aiba Macaco; do sudo installer -pkg saida/$p-Mac.pkg -target /; done
+          file /usr/local/bin/aiba; codesign -v /Applications/Macaco.app && echo "assinatura local ok"
+          LANG=pt_BR.UTF-8 node instalador/fumaca.mjs /usr/local/bin/aiba /Applications/Macaco.app/Contents/MacOS/macaco; echo "fumaca: $?"
+          open -a Macaco; sleep 14; pgrep -fl MacOS/macaco; screencapture -x prova/mac.png; pkill -f 'app=http://127' || true
+          } 2>&1 | tee prova/mac.txt; grep -q 'fumaca: 0' prova/mac.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: prova-mac, path: prova}
+      - uses: actions/upload-artifact@v4
+        with: {name: saida-mac, path: saida}
+  linux:
+    needs: programas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: pronto, path: pronto}
+      - run: instalador/linux.sh ${{ needs.programas.outputs.versao }}
+      - name: Instalar, usar e desinstalar
+        run: |
+          mkdir prova; {
+          sudo dpkg -i saida/Macaco-Linux.deb; readlink /usr/local/bin/aiba; sudo dpkg -i saida/Aiba-Linux.deb
+          COM_INTERNET=$([ "$GITHUB_REF_NAME" = main ] && echo 1) node instalador/fumaca.mjs /usr/bin/aiba /usr/bin/macaco; echo "fumaca: $?"
+          sudo dpkg -r macaco aiba; ls /opt/macaco /usr/local/bin/aiba 2>&1
+          tar xzf saida/Macaco-Linux.tar.gz -C /tmp && /tmp/Macaco/instalar.sh && node instalador/fumaca.mjs ~/.local/bin/aiba ~/.local/bin/macaco; echo "fumaca tar: $?"; /tmp/Macaco/instalar.sh remover
+          } 2>&1 | tee prova/linux.txt; grep -q 'fumaca: 0' prova/linux.txt && grep -q 'fumaca tar: 0' prova/linux.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: prova-linux, path: prova}
+      - uses: actions/upload-artifact@v4
+        with: {name: saida-linux, path: saida}
+  publica:
+    needs: [programas, windows, mac, linux]
+    if: always()
+    runs-on: ubuntu-latest
+    env: {GH_TOKEN: "${{ github.token }}", V: "${{ needs.programas.outputs.versao }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: tudo}
+      - name: Guardar a prova
+        run: |
+          for r in log-macos-latest log-ubuntu-latest log-windows-latest; do git push origin --delete $r 2>/dev/null || true; done
+          mkdir /tmp/r; cp tudo/prova-*/* /tmp/r/ || true; ls -la tudo/*/ > /tmp/r/arquivos.txt; echo "$GITHUB_SHA ${{ needs.windows.result }} ${{ needs.mac.result }} ${{ needs.linux.result }}" > /tmp/r/resultado.txt
+          cd /tmp/r; git init -q; git add -A; git -c user.name=robo -c user.email=robo@users.noreply.github.com commit -qm "Prova dos instaladores"; git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/prova-dos-instaladores
+      - name: Publicar o lançamento
+        if: github.ref == 'refs/heads/main' && needs.windows.result == 'success' && needs.mac.result == 'success' && needs.linux.result == 'success'
+        run: |
+          if gh release view "v$V" >/dev/null 2>&1; then echo "A versão $V já foi publicada"; exit 0; fi
+          mkdir s; cp tudo/saida-*/* s/; cd s
+          node -e 'const fs=require("fs"),c=require("crypto"),v=JSON.parse(fs.readFileSync("../versao.json"));v.arquivos=Object.fromEntries(fs.readdirSync(".").map(f=>[f,c.createHash("sha256").update(fs.readFileSync(f)).digest("hex")]));fs.writeFileSync("versao.json",JSON.stringify(v,null,1))'
+          gh release create "v$V" --target "$GITHUB_SHA" --title "Aiba $V e Macaco $V" --notes "$(node -p 'JSON.parse(require("fs").readFileSync("../versao.json")).novidade')" ./*

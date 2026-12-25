@@ -1,0 +1,9 @@
+{
+  "nome": "avaliar",
+  "versao": "1.0.0",
+  "descricao": "Mostra onde a sua IA erra: tabela de acertos, erros e nota por resposta",
+  "autor": "Veiga Softwares",
+  "aiba": "2.1.0",
+  "arquivos": ["avaliar.aiba"],
+  "usa": []
+}

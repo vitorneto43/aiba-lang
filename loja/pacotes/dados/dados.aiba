@@ -1,0 +1,38 @@
+# Contas com listas e tabelas
+import math
+
+def mediana lista {
+    o = sorted(lista)
+    n = len(o)
+    if n == 0 { raise "a lista está vazia" }
+    if n % 2 == 1 { return o[n // 2] }
+    return (o[n // 2 - 1] + o[n // 2]) / 2
+}
+
+def desvio lista {
+    m = mean(lista)
+    return math.sqrt(mean([(x - m) ** 2 for x in lista]))
+}
+
+def moda lista {
+    c = contar(lista)
+    return max(c.keys(), key=lambda k: c[k])
+}
+
+def contar lista {
+    c = {}
+    for x in lista { c[x] = c.get(x, 0) + 1 }
+    return c
+}
+
+# coloca todos os números entre 0 e 1
+def normalizar lista {
+    a, b = min(lista), max(lista)
+    if a == b { return [0 for x in lista] }
+    return [(x - a) / (b - a) for x in lista]
+}
+
+# tira as linhas da tabela que têm algo vazio
+def limpar tabela {
+    return [l for l in tabela if all([v != "" and v != None for v in l.values()])]
+}

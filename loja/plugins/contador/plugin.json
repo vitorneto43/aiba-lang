@@ -1,0 +1,10 @@
+{
+  "id": "contador",
+  "titulo": "Contador",
+  "descricao": "Mostra quantas linhas e palavras o arquivo tem, na barra de baixo",
+  "principal": "plugin.js",
+  "versao": "1.0.0",
+  "autor": "Veiga Softwares",
+  "macaco": "2.1.0",
+  "permissoes": []
+}

@@ -1,0 +1,9 @@
+{
+  "nome": "dados",
+  "versao": "1.0.0",
+  "descricao": "Contas com listas: mediana, desvio, moda, normalizar e limpar tabelas",
+  "autor": "Veiga Softwares",
+  "aiba": "2.1.0",
+  "arquivos": ["dados.aiba"],
+  "usa": []
+}

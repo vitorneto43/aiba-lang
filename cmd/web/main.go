@@ -56,8 +56,16 @@ func main() {
 			s.Rodar(a[0].String(), a[1].String(), a[2].Bool(), p)
 			return nil
 		}),
-		"entrada": f(func(a []js.Value) any { t := a[0].String(); go s.Entrada(t); return nil }),
-		"passo":   f(func(a []js.Value) any { t := a[0].String(); go s.Passo(t); return nil }),
+		"entrada":  f(func(a []js.Value) any { t := a[0].String(); go s.Entrada(t); return nil }),
+		"passo":    f(func(a []js.Value) any { t := a[0].String(); go s.Passo(t); return nil }),
+		"conversa": f(func(a []js.Value) any { t := a[0].String(); go s.Conversa(t); return nil }),
+		"formatar": f(func(a []js.Value) any {
+			t, err := motor.Formatar(a[0].String())
+			if err != nil {
+				return nil
+			}
+			return t
+		}),
 		"conferir": f(func(a []js.Value) any {
 			b, _ := json.Marshal(sessao.Conferir(a[0].String()))
 			return string(b)

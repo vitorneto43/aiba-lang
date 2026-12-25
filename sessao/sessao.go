@@ -31,6 +31,8 @@ type Sessao struct {
 	entrada chan string
 	passo   chan string
 	paradas map[int]bool
+	falas   chan string
+	fala    *motor.Motor
 
 	bm  sync.Mutex
 	buf strings.Builder
@@ -179,4 +181,29 @@ func Conferir(codigo string) *Evento {
 		return &Evento{T: "conferir", S: q.Msg, Dica: q.Dica, Linha: q.Linha}
 	}
 	return nil
+}
+
+// Conversa roda uma linha de cada vez e lembra dos valores, como no terminal.
+func (s *Sessao) Conversa(codigo string) {
+	s.mu.Lock()
+	if s.falas == nil {
+		s.falas = make(chan string, 50)
+		a := s.Base
+		a.Escreve = func(t string) { s.Emite(Evento{T: "termo", S: t}) }
+		a.Le = func(p string) (string, bool) { a.Escreve(p); t, ok := <-s.falas; return t, ok }
+		falas := s.falas
+		m := motor.Novo(a)
+		s.fala = m
+		go func() {
+			for c := range falas {
+				if err := m.RodarSolto(c); err != nil && err != motor.ErroParado {
+					a.Escreve(err.Error() + "\n")
+				}
+				s.Emite(Evento{T: "termofim"})
+			}
+		}()
+	}
+	f := s.falas
+	s.mu.Unlock()
+	f <- codigo
 }
