@@ -79,7 +79,7 @@ jobs:
           for p in Aiba Macaco; do sudo installer -pkg saida/$p-Mac.pkg -target /; done
           file /usr/local/bin/aiba; codesign -v /Applications/Macaco.app && echo "assinatura local ok"
           LANG=pt_BR.UTF-8 node instalador/fumaca.mjs /usr/local/bin/aiba /Applications/Macaco.app/Contents/MacOS/macaco; echo "fumaca: $?"
-          open /Applications/Macaco.app; sleep 20; pgrep -fl MacOS/macaco; screencapture -x prova/mac.png; pkill -f 'app=http://127' || true
+          open /Applications/Macaco.app; sleep 75; pgrep -fl MacOS/macaco; screencapture -x prova/mac.png; pkill -f 'app=http://127' || true
           } 2>&1 | tee prova/mac.txt; grep -q 'fumaca: 0' prova/mac.txt
       - uses: actions/upload-artifact@v4
         if: always()

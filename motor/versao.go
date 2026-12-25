@@ -1,7 +1,7 @@
 package motor
 
 // Versao da linguagem Aiba.
-const Versao = "2.1.0"
+const Versao = "2.1.1"
 
 // RodarSolto roda uma linha da conversa: se for só um valor, mostra o resultado.
 func (x *Motor) RodarSolto(codigo string) error {

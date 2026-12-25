@@ -67,7 +67,7 @@ func NovoServidor(pasta string) (*Servidor, error) {
 	if _, err := rand.Read(b); err != nil {
 		return nil, err
 	}
-	v := &Servidor{Chave: hex.EncodeToString(b), Pasta: pasta, raiz: r, telas: map[chan []byte]bool{}, vazio: time.Now().Add(time.Minute)}
+	v := &Servidor{Chave: hex.EncodeToString(b), Pasta: pasta, raiz: r, telas: map[chan []byte]bool{}, vazio: time.Now().Add(10 * time.Minute)}
 	v.aqui = pasta
 	v.s = &sessao.Sessao{Emite: v.emite, Base: motor.Ambiente{
 		Abre: func(n string) ([]byte, error) {
