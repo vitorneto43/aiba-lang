@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -38,7 +39,9 @@ type Servidor struct {
 	porta string
 }
 
-// Pasta dos programas: Documentos/Aiba.
+func existe(p string) bool { _, err := os.Stat(p); return err == nil }
+
+// Pasta dos programas: Documentos/Aiba. No Mac, a pasta Aiba do usuário.
 func PastaPadrao() (string, error) {
 	if p := os.Getenv("AIBA_PASTA"); p != "" {
 		return p, os.MkdirAll(p, 0o755)
@@ -46,6 +49,16 @@ func PastaPadrao() (string, error) {
 	c, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
+	}
+	if runtime.GOOS == "darwin" {
+		// Fora de Documentos o Mac não pede permissão. Quem já tem programas lá continua com eles.
+		if p := filepath.Join(c, "Documents", "Aiba"); existe(p) {
+			if _, err := os.ReadDir(p); err == nil {
+				return p, nil
+			}
+		}
+		p := filepath.Join(c, "Aiba")
+		return p, os.MkdirAll(p, 0o755)
 	}
 	base := c
 	for _, d := range []string{"OneDrive/Documentos", "OneDrive/Documents", "Documents", "Documentos"} {

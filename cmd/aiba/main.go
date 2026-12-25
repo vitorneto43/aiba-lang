@@ -15,6 +15,7 @@ import (
 )
 
 func main() {
+	local.ArrumaPath(false)
 	a := os.Args[1:]
 	outraVersao(a)
 	if len(a) == 0 {

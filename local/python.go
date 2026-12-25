@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 
@@ -64,6 +65,53 @@ func pyDoAmbiente() string {
 	return filepath.Join(pastaPy(), "bin", "python")
 }
 
+// ArrumaPath põe no PATH as pastas onde o Python costuma ficar no Mac. Um programa aberto pelo ícone não as recebe.
+// No terminal, a escolha da pessoa vem antes.
+func ArrumaPath(icone bool) {
+	if runtime.GOOS != "darwin" {
+		return
+	}
+	ps := filepath.SplitList(os.Getenv("PATH"))
+	c, _ := os.UserHomeDir()
+	novas := []string{}
+	for _, p := range []string{"/Library/Frameworks/Python.framework/Versions/Current/bin", "/opt/homebrew/bin", "/usr/local/bin", filepath.Join(c, ".pyenv/shims"), filepath.Join(c, "miniconda3/bin"), filepath.Join(c, "anaconda3/bin")} {
+		if !slices.Contains(ps, p) && existe(p) {
+			novas = append(novas, p)
+		}
+	}
+	if icone {
+		novas = append(novas, ps...)
+	} else {
+		novas = append(ps, novas...)
+	}
+	os.Setenv("PATH", strings.Join(novas, ":"))
+}
+
+// procuraPy acha os programas com o nome pedido, na ordem do PATH.
+func procuraPy(n string) (r []string) {
+	if runtime.GOOS != "darwin" {
+		if q, err := exec.LookPath(n); err == nil {
+			r = append(r, q)
+		}
+		return
+	}
+	for _, d := range filepath.SplitList(os.Getenv("PATH")) {
+		if q, err := exec.LookPath(filepath.Join(d, n)); err == nil && filepath.IsAbs(q) && pyDeVerdade(q) {
+			r = append(r, q)
+		}
+	}
+	return
+}
+
+// pyDeVerdade evita o python3 de enfeite do Mac: sem as ferramentas da Apple, ele só abre um instalador na tela.
+func pyDeVerdade(q string) bool {
+	if runtime.GOOS != "darwin" || !strings.HasPrefix(q, "/usr/bin/") {
+		return true
+	}
+	b, err := exec.Command("/usr/bin/xcode-select", "-p").Output()
+	return err == nil && existe(filepath.Join(strings.TrimSpace(string(b)), "usr/bin/python3"))
+}
+
 var errSemPy = errors.New("não achei o Python neste computador")
 
 // AcharPython procura primeiro o Python do ambiente, depois o do computador.
@@ -74,15 +122,13 @@ func AcharPython(soSistema bool) (string, error) {
 		}
 	}
 	for _, n := range []string{"python3", "python", "py"} {
-		q, err := exec.LookPath(n)
-		if err != nil {
-			continue
-		}
-		c := exec.Command(q, "-c", "import sys;print(sys.executable if sys.version_info>=(3,8) else '')")
-		escondido(c)
-		b, err := c.Output()
-		if s := strings.TrimSpace(string(b)); err == nil && s != "" {
-			return s, nil
+		for _, q := range procuraPy(n) {
+			c := exec.Command(q, "-c", "import sys;print(sys.executable if sys.version_info>=(3,8) else '')")
+			escondido(c)
+			b, err := c.Output()
+			if s := strings.TrimSpace(string(b)); err == nil && s != "" {
+				return s, nil
+			}
 		}
 	}
 	return "", errSemPy

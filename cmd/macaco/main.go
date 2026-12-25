@@ -17,6 +17,7 @@ import (
 )
 
 func main() {
+	local.ArrumaPath(true)
 	if err := abre(); err != nil {
 		os.WriteFile(filepath.Join(os.TempDir(), "macaco-erro.txt"), []byte(err.Error()), 0o600)
 		fmt.Fprintln(os.Stderr, "Não consegui abrir o Macaco:", err)
