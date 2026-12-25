@@ -118,7 +118,7 @@ jobs:
         with: {path: tudo}
       - name: Guardar a prova
         run: |
-          for r in log-macos-latest log-ubuntu-latest log-windows-latest; do git push origin --delete $r 2>/dev/null || true; done
+          [ "$GITHUB_REF_NAME" = main ] && for r in log-macos-latest log-ubuntu-latest log-windows-latest teste-instaladores; do git push origin --delete $r 2>/dev/null || true; done
           mkdir /tmp/r; cp tudo/prova-*/* /tmp/r/ || true; ls -la tudo/*/ > /tmp/r/arquivos.txt; echo "$GITHUB_SHA ${{ needs.windows.result }} ${{ needs.mac.result }} ${{ needs.linux.result }}" > /tmp/r/resultado.txt
           cd /tmp/r; git init -q; git add -A; git -c user.name=robo -c user.email=robo@users.noreply.github.com commit -qm "Prova dos instaladores"; git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/prova-dos-instaladores
       - name: Publicar o lançamento

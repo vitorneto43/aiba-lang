@@ -1,5 +1,7 @@
 # Conversa com um modelo aberto que roda no seu computador
 # Na primeira vez, ele baixa o modelo da internet (mais de 1 GB). Depois, funciona sem internet.
+# O modelo padrão é pequeno e erra bastante. Se o seu computador for forte, escolha um maior:
+#   q = Qwen(modelo="Qwen/Qwen3-4B")
 import python.torch as torch
 import python.transformers as tr
 

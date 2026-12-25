@@ -1,7 +1,7 @@
 {
   "nome": "qwen",
   "versao": "1.0.0",
-  "descricao": "Uma IA de conversa, o Qwen, rodando no seu computador, sem pagar por mensagem",
+  "descricao": "Uma IA de conversa, o Qwen, rodando no seu computador, sem pagar por mensagem. O modelo padrão é pequeno e pode errar",
   "autor": "Veiga Softwares",
   "aiba": "2.1.0",
   "arquivos": [
