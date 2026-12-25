@@ -1,0 +1,20 @@
+name: Instaladores
+on:
+  push:
+    branches: [teste-instaladores]
+permissions:
+  contents: write
+jobs:
+  olha:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: |
+          { uname -a; go version; node --version; which iscc makensis pkgbuild productbuild dpkg-deb rpmbuild; ls "/c/Program Files (x86)" 2>/dev/null; ls /Applications 2>/dev/null; } > "r-${{ matrix.os }}.txt" 2>&1 || true
+          git config user.name Claude; git config user.email noreply@anthropic.com
+          git checkout --orphan "log-${{ matrix.os }}"; git rm -rfq --cached .; git add -f "r-${{ matrix.os }}.txt"; git commit -qm log; git push -f origin "log-${{ matrix.os }}"
