@@ -2,17 +2,17 @@
 # Cria Aiba-Mac.pkg e Macaco-Mac.pkg. Roda no Mac. Uso: instalador/mac.sh 2.1.0
 set -euo pipefail
 cd "$(dirname "$0")/.."
-V=$1; T=$(mktemp -d); mkdir -p saida
-for p in aiba macaco; do lipo -create -output "$T/$p" "pronto/mac/$p-arm64" "pronto/mac/$p-amd64"; chmod 755 "$T/$p"; codesign -f -s - "$T/$p"; done
+V=$1; T=$(mktemp -d); B="$T/bin"; mkdir -p saida "$B" "$T/raiz"
+for p in aiba macaco; do lipo -create -output "$B/$p" "pronto/mac/$p-arm64" "pronto/mac/$p-amd64"; chmod 755 "$B/$p"; codesign -f -s - "$B/$p"; done
 mkdir -p "$T/m.iconset"
 for s in 16 32 128 256 512; do sips -z $s $s instalador/macaco.png --out "$T/m.iconset/icon_${s}x$s.png" >/dev/null; done
 for s in 16 32 128 256; do d=$((s*2)); sips -z $d $d instalador/macaco.png --out "$T/m.iconset/icon_${s}x$s@2x.png" >/dev/null; done
 iconutil -c icns "$T/m.iconset" -o "$T/macaco.icns"
 pacote(){ # nome titulo
-  R="$T/$1"; mkdir -p "$R/usr/local/bin" "$R/usr/local/share/aiba"; cp "$T/aiba" "$R/usr/local/bin/aiba"; cp -R exemplos "$R/usr/local/share/aiba/"
+  R="$T/raiz/$1"; mkdir -p "$R/usr/local/bin" "$R/usr/local/share/aiba"; cp "$B/aiba" "$R/usr/local/bin/aiba"; cp -R exemplos "$R/usr/local/share/aiba/"
   C=()
   if [ "$1" = Macaco ]; then
-    A="$R/Applications/Macaco.app/Contents"; mkdir -p "$A/MacOS" "$A/Resources"; cp "$T/macaco" "$T/aiba" "$A/MacOS/"; cp "$T/macaco.icns" "$A/Resources/"
+    A="$R/Applications/Macaco.app/Contents"; mkdir -p "$A/MacOS" "$A/Resources"; cp "$B/macaco" "$B/aiba" "$A/MacOS/"; cp "$T/macaco.icns" "$A/Resources/"
     cat > "$A/Info.plist" <<X
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
