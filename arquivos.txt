@@ -1,0 +1,55 @@
+tudo/pronto/:
+total 20
+drwxr-xr-x 5 runner runner 4096 Dec 26 06:16 .
+drwxr-xr-x 9 runner runner 4096 Dec 26 06:16 ..
+drwxr-xr-x 2 runner runner 4096 Dec 26 06:16 linux
+drwxr-xr-x 2 runner runner 4096 Dec 26 06:16 mac
+drwxr-xr-x 2 runner runner 4096 Dec 26 06:16 windows
+
+tudo/prova-linux/:
+total 12
+drwxr-xr-x 2 runner runner 4096 Dec 26 06:16 .
+drwxr-xr-x 9 runner runner 4096 Dec 26 06:16 ..
+-rw-r--r-- 1 runner runner 1687 Dec 26 06:16 linux.txt
+
+tudo/prova-mac/:
+total 900
+drwxr-xr-x 2 runner runner   4096 Dec 26 06:16 .
+drwxr-xr-x 9 runner runner   4096 Dec 26 06:16 ..
+-rw-r--r-- 1 runner runner 327123 Dec 26 06:16 mac-1-depois-de-instalar.png
+-rw-r--r-- 1 runner runner 284196 Dec 26 06:16 mac-2-arquivo.png
+-rw-r--r-- 1 runner runner 291935 Dec 26 06:16 mac-3-programa.png
+-rw-r--r-- 1 runner runner   1412 Dec 26 06:16 mac.txt
+
+tudo/prova-windows/:
+total 84
+drwxr-xr-x 2 runner runner  4096 Dec 26 06:16 .
+drwxr-xr-x 9 runner runner  4096 Dec 26 06:16 ..
+-rw-r--r-- 1 runner runner 71803 Dec 26 06:16 windows.png
+-rw-r--r-- 1 runner runner   591 Dec 26 06:16 windows.txt
+
+tudo/saida-cru/:
+total 35920
+drwxr-xr-x 2 runner runner    4096 Dec 26 06:16 .
+drwxr-xr-x 9 runner runner    4096 Dec 26 06:16 ..
+-rw-r--r-- 1 runner runner 7611008 Dec 26 06:16 aiba-darwin-amd64
+-rw-r--r-- 1 runner runner 7034418 Dec 26 06:16 aiba-darwin-arm64
+-rw-r--r-- 1 runner runner 7467170 Dec 26 06:16 aiba-linux-amd64
+-rw-r--r-- 1 runner runner 6946978 Dec 26 06:16 aiba-linux-arm64
+-rw-r--r-- 1 runner runner 7699456 Dec 26 06:16 aiba-windows-amd64.exe
+
+tudo/saida-linux/:
+total 19528
+drwxr-xr-x 2 runner runner    4096 Dec 26 06:16 .
+drwxr-xr-x 9 runner runner    4096 Dec 26 06:16 ..
+-rw-r--r-- 1 runner runner 2476604 Dec 26 06:16 Aiba-Linux.deb
+-rw-r--r-- 1 runner runner 3147025 Dec 26 06:16 Aiba-Linux.tar.gz
+-rw-r--r-- 1 runner runner 5998360 Dec 26 06:16 Macaco-Linux.deb
+-rw-r--r-- 1 runner runner 8359370 Dec 26 06:16 Macaco-Linux.tar.gz
+
+tudo/saida-windows/:
+total 12432
+drwxr-xr-x 2 runner runner    4096 Dec 26 06:16 .
+drwxr-xr-x 9 runner runner    4096 Dec 26 06:16 ..
+-rw-r--r-- 1 runner runner 4585873 Dec 26 06:16 Aiba-Windows.exe
+-rw-r--r-- 1 runner runner 8131631 Dec 26 06:16 Macaco-Windows.exe

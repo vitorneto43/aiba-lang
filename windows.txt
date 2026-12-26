@@ -1,0 +1,25 @@
+instalador Aiba : 0
+instalador Macaco : 0
+PATH tem Aiba e Macaco: True
+atalho: True
+abre .aiba com: "C:\Users\runneradmin\AppData\Local\Programs\Macaco\macaco.exe" "%1"
+ok    versao 
+ok    programa 
+ok    numpy no programa 
+ok    exporta o python 
+ok    macaco abre 
+ok    tela 
+ok    sem chave não entra 
+ok    arquivo em pasta 
+ok    rodar 
+ok    numpy no Macaco 
+ok    parar o python 
+ok    terminal com acento 
+ok    aiba no terminal 
+ok    cd e lista 
+ok    parar 
+ok    fecha sozinho 
+fumaca: 0
+macaco fechou junto: True
+sobrou pasta: False
+PATH voltou: True

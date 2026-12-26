@@ -1,0 +1,56 @@
+Selecting previously unselected package macaco.
+(Reading database ... 214874 files and directories currently installed.)
+Preparing to unpack saida/Macaco-Linux.deb ...
+Unpacking macaco (2.1.2) ...
+Setting up macaco (2.1.2) ...
+Processing triggers for hicolor-icon-theme (0.18-2build1) ...
+Processing triggers for shared-mime-info (2.4-5build3) ...
+/opt/macaco/aiba
+Selecting previously unselected package aiba.
+(Reading database ... 214882 files and directories currently installed.)
+Preparing to unpack saida/Aiba-Linux.deb ...
+Unpacking aiba (2.1.2) ...
+Setting up aiba (2.1.2) ...
+ok    versao 
+ok    programa 
+ok    numpy no programa 
+ok    exporta o python 
+ok    macaco abre 
+ok    tela 
+ok    sem chave não entra 
+ok    arquivo em pasta 
+ok    rodar 
+ok    numpy no Macaco 
+ok    parar o python 
+ok    terminal com acento 
+ok    aiba no terminal 
+ok    cd e lista 
+ok    parar 
+ok    fecha sozinho 
+fumaca: 0
+(Reading database ... 214893 files and directories currently installed.)
+Removing macaco (2.1.2) ...
+Removing aiba (2.1.2) ...
+Processing triggers for shared-mime-info (2.4-5build3) ...
+Processing triggers for hicolor-icon-theme (0.18-2build1) ...
+ls: cannot access '/opt/macaco': No such file or directory
+ls: cannot access '/usr/local/bin/aiba': No such file or directory
+Pronto. Procure por Macaco nos seus aplicativos.
+ok    versao 
+ok    programa 
+ok    numpy no programa 
+ok    exporta o python 
+ok    macaco abre 
+ok    tela 
+ok    sem chave não entra 
+ok    arquivo em pasta 
+ok    rodar 
+ok    numpy no Macaco 
+ok    parar o python 
+ok    terminal com acento 
+ok    aiba no terminal 
+ok    cd e lista 
+ok    parar 
+ok    fecha sozinho 
+fumaca tar: 0
+Removido.

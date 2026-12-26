@@ -1,0 +1,43 @@
+installer: Package name is Aiba 2.1.2
+installer: Installing at base path /
+installer: The install was successful.
+installer: Package name is Macaco 2.1.2
+installer: Installing at base path /
+installer: The install was successful.
+abriu sozinho: janela 1 motor 1
+assinatura local ok
+x86_64 arm64
+ok    versao 
+ok    programa 
+ok    numpy no programa 
+ok    exporta o python 
+ok    macaco abre 
+ok    tela 
+ok    sem chave não entra 
+ok    arquivo em pasta 
+ok    rodar 
+ok    numpy no Macaco 
+ok    parar o python 
+ok    terminal com acento 
+ok    aiba no terminal 
+ok    cd e lista 
+ok    parar 
+ok    fecha sozinho 
+fumaca: 0
+responde: 2.1.2
+segundo clique: 0
+continua uma janela: 1
+saiu: janela 0
+abrir de novo: 0
+janela 1
+arquivo .aiba: 0
+2547 /Applications/Macaco.app/Contents/MacOS/macaco-motor
+3722 /Applications/Macaco.app/Contents/MacOS/macaco-motor
+3811 /Applications/Macaco.app/Contents/MacOS/macaco-motor /Users/runner/Aiba/oi.aiba
+installer: Package name is Macaco 2.1.2
+installer: Upgrading at base path /
+installer: The upgrade was successful.
+instalar por cima: janela 1
+python: /Users/runner/work/_temp/f4b83629-e906-4a96-bd9c-945199cf7327.sh: line 14: aiba: command not found
+python: /Library/Frameworks/Python.framework/Versions/3.15/bin/python3
+tela: {"origem":"http://127.0.0.1:","titulo":"oi.aiba - Macaco","editor":true,"saida":"Resultado\nTerminal\nProblemas\n\n\nação 20\n","erro":""}
