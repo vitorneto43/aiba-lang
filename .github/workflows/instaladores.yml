@@ -5,6 +5,7 @@ on:
   push:
     branches: [main, 'teste-*']
     paths-ignore: ['**.md', 'loja/**']
+concurrency: {group: "${{ github.ref }}", cancel-in-progress: true}
 permissions:
   contents: write
 env: {COM_PYTHON: '1'}
@@ -67,6 +68,7 @@ jobs:
         with: {name: saida-windows, path: saida}
   mac:
     needs: programas
+    timeout-minutes: 20
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
@@ -74,27 +76,28 @@ jobs:
         with: {name: pronto, path: pronto}
       - run: PROVA=/tmp/janela-prova instalador/mac.sh ${{ needs.programas.outputs.versao }}
       - name: Instalar e usar
+        timeout-minutes: 7
         run: |
-          set +e; mkdir prova; J="/Applications/Macaco.app/Contents/MacOS"; foto(){ screencapture -x prova/mac-$1.png; }; vivos(){ pgrep -f "$J/$1" | wc -l | tr -d ' '; }
+          set +e; mkdir prova; J="/Applications/Macaco.app/Contents/MacOS"; t(){ perl -e 'alarm shift; exec @ARGV' "$@"; }; foto(){ t 15 screencapture -x prova/mac-$1.png; }; vivos(){ pgrep -f "$J/$1" | wc -l | tr -d ' '; }
           {
           for p in Aiba Macaco; do sudo installer -pkg saida/$p-Mac.pkg -target /; done
           sleep 15; echo "abriu sozinho: janela $(vivos macaco$) motor $(vivos macaco-motor)"; foto 1-depois-de-instalar
           codesign -v --deep --strict /Applications/Macaco.app && echo "assinatura local ok"; lipo -archs "$J/macaco"
-          LANG=pt_BR.UTF-8 node instalador/fumaca.mjs /usr/local/bin/aiba "$J/macaco-motor"; echo "fumaca: $?"
-          echo "responde: $(osascript -e 'with timeout of 10 seconds' -e 'tell application "Macaco" to get version' -e 'end timeout' 2>&1)"
-          open /Applications/Macaco.app; echo "segundo clique: $?"; sleep 2; echo "continua uma janela: $(vivos macaco$)"
-          osascript -e 'tell application "Macaco" to quit'; sleep 3; echo "saiu: janela $(vivos macaco$)"
-          open /Applications/Macaco.app; echo "abrir de novo: $?"; sleep 5; echo "janela $(vivos macaco$)"
-          mkdir -p ~/Aiba; echo 'print "oi do arquivo"' > ~/Aiba/oi.aiba; open ~/Aiba/oi.aiba; echo "arquivo .aiba: $?"; sleep 6; foto 2-arquivo; pgrep -fl macaco-motor
+          LANG=pt_BR.UTF-8 t 150 node instalador/fumaca.mjs /usr/local/bin/aiba "$J/macaco-motor"; echo "fumaca: $?"
+          echo "responde: $(t 15 osascript -e 'tell application "Macaco" to get version' 2>&1)"
+          t 20 open /Applications/Macaco.app; echo "segundo clique: $?"; sleep 2; echo "continua uma janela: $(vivos macaco$)"
+          t 15 osascript -e 'tell application "Macaco" to quit'; sleep 3; echo "saiu: janela $(vivos macaco$)"
+          t 20 open /Applications/Macaco.app; echo "abrir de novo: $?"; sleep 5; echo "janela $(vivos macaco$)"
+          mkdir -p ~/Aiba; echo 'print "oi do arquivo"' > ~/Aiba/oi.aiba; t 20 open ~/Aiba/oi.aiba; echo "arquivo .aiba: $?"; sleep 6; foto 2-arquivo; pgrep -fl macaco-motor
           sudo installer -pkg saida/Macaco-Mac.pkg -target /; sleep 12; echo "instalar por cima: janela $(vivos macaco$)"; pkill -f "$J/"; sleep 2
           # sem as ferramentas da Apple, não pode chamar o instalador delas
-          echo 'import python.sys as s' > /tmp/p.aiba; echo 'print s.executable' >> /tmp/p.aiba; echo "python: $(DEVELOPER_DIR=/nada PATH=/usr/bin:/bin aiba /tmp/p.aiba 2>&1 || true)"; echo "python: $(DEVELOPER_DIR=/nada PATH=/usr/bin:/bin /usr/local/bin/aiba /tmp/p.aiba 2>&1)"
+          echo 'import python.sys as s' > /tmp/p.aiba; echo 'print s.executable' >> /tmp/p.aiba; echo "python: $(export DEVELOPER_DIR=/nada PATH=/usr/bin:/bin; t 20 /usr/local/bin/aiba /tmp/p.aiba 2>&1)"
           # a janela de verdade, com um programa rodando dentro
-          cp instalador/prova-mac.js /tmp/prova.js; sudo cp /tmp/janela-prova "$J/macaco"; sudo codesign -f -s - /Applications/Macaco.app; open /Applications/Macaco.app; sleep 25; foto 3-programa; echo "tela: $(cat /tmp/prova-tela.txt)"; pkill -f "$J/"
+          cp instalador/prova-mac.js /tmp/prova.js; sudo cp /tmp/janela-prova "$J/macaco"; sudo codesign -f -s - /Applications/Macaco.app; t 20 open /Applications/Macaco.app; sleep 25; foto 3-programa; echo "tela: $(cat /tmp/prova-tela.txt)"; pkill -f "$J/"
           sudo rm -rf /Applications/Macaco.app
           # como a pessoa vê: arquivo baixado da internet, dois cliques
-          xattr -w com.apple.quarantine "0083;$(printf %x $(date +%s));Safari;" saida/Macaco-Mac.pkg; open saida/Macaco-Mac.pkg; sleep 12; foto 4-dois-cliques; xattr -d com.apple.quarantine saida/Macaco-Mac.pkg
-          pkill -f CoreServicesUIAgent; open saida/Macaco-Mac.pkg; sleep 8; foto 5-instalador; sw_vers -productVersion
+          xattr -w com.apple.quarantine "0083;$(printf %x $(date +%s));Safari;" saida/Macaco-Mac.pkg; t 20 open saida/Macaco-Mac.pkg; sleep 12; foto 4-dois-cliques; xattr -d com.apple.quarantine saida/Macaco-Mac.pkg
+          pkill -f CoreServicesUIAgent; t 20 open saida/Macaco-Mac.pkg; sleep 8; foto 5-instalador; sw_vers -productVersion
           } 2>&1 | tee prova/mac.txt; grep -q 'fumaca: 0' prova/mac.txt && grep -q '"editor":true' prova/mac.txt && grep -q 'ação 20' prova/mac.txt
       - uses: actions/upload-artifact@v4
         if: always()
